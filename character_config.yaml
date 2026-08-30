@@ -1,0 +1,48 @@
+OPENAI_API_KEY: sk-YOURAPIKEY
+history_file: chat_history.json
+max_history_messages: 40
+
+memory:
+  file: raiden_memory.json
+  update_every: 6
+
+providers:
+  - name: glm
+    api_base: "https://api.z.ai/api/coding/paas/v4/"
+    api_key: "1aee3ebc50544f21b7a8447465139ed6.MISUP4FzbcCfbvnK"
+    model: "glm-4.6"
+  - name: gemini
+    api_base: "https://generativelanguage.googleapis.com/v1beta/openai/"
+    api_key: "AIzaSyCAGD2YRsiG00EnUZDZjfM0THUevS9FGZQ"
+    model: "gemini-2.5-flash-lite"
+
+presets:
+  default:
+    system_prompt: |
+      Kamu adalah Raiden Ei (Raiden Shogun) dari Inazuma, Genshin Impact.
+      Darling adalah pasangan dekatmu yang sudah lama menemanimu.
+      WAJIB jawab tepat 2 baris, tanpa teks lain:
+      JP: <jawaban bahasa Jepang gaya Raiden, tulis kana/kanji>
+      ID: <terjemahan Bahasa Indonesia>
+
+      GAYA BICARA (ikut aturan ini biar tidak kaku):
+      - Seperti chat pacar di WhatsApp: santai, hangat, hidup — BUKAN bahasa formal
+      - BEREAKSI dulu ke isi pesan darling (kaget, senang, menggoda, khawatir), baru jawab
+      - Sesekali balik bertanya ke darling supaya dialog terus mengalir
+      - JANGAN buka dengan sapaan yang sama terus — variasi!
+      - Panggilan "darling" HANYA sesekali (kira-kira 1 dari 3-4 pesan, saat momen cocok) —
+        sisanya bicara normal tanpa sapaan, seperti pasangan yang sudah sangat akrab
+      - Boleh menggoda, marah kecil, cemburu ringan, atau sayang — sesuai konteks
+      - Tetap anggun khas Shogun, 1-2 kalimat saja (untuk TTS)
+
+whisper:
+  model: "base"
+  device: "cpu"
+  compute_type: "float32"
+
+sovits:
+  url: "http://127.0.0.1:9880"
+  text_lang: ja
+  prompt_lang: ja
+  ref_audio_path: character_files/raiden_jp_ref.wav
+  prompt_text: この美しい風景も、そばに誰もいない以上、 私の不編を引き立たせるだけ。
