@@ -178,12 +178,18 @@ def _client(provider):
 async def warmup_providers():
     if not PROVIDERS:
         return
+    targets = []
     seen = set()
-    for provider in PROVIDERS[:2]:
+    for provider in PROVIDERS:
         base = (provider.get('api_base') or '').rstrip('/')
         if not base.startswith('https://') or base in seen:
             continue
         seen.add(base)
+        targets.append(provider)
+        if len(targets) >= 2:
+            break
+
+    async def warm_one(provider):
         try:
             async with asyncio.timeout(3.5):
                 await _client(provider).get('models', timeout=httpx.Timeout(3.0, connect=2.5))
@@ -192,6 +198,8 @@ async def warmup_providers():
             raise
         except Exception as exc:
             log.info('provider_warmup_skipped provider=%s error=%s', provider.get('name'), type(exc).__name__)
+
+    await asyncio.gather(*(warm_one(p) for p in targets))
 
 
 def _provider_key(provider) -> str:
