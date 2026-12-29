@@ -1,0 +1,9 @@
+# Salin file ini menjadi `character_config.local.yaml` lalu isi API key milikmu.
+# File `character_config.local.yaml` sudah masuk `.gitignore` sehingga API key
+# TIDAK akan pernah ikut ter-push ke GitHub.
+#
+# Alternatif lain: set environment variable `GLM_API_KEY` (atau `ZAI_API_KEY`)
+# dan `NINEROUTER_API_KEY` di sistem operasi.
+provider_keys:
+  glm: "YOUR_GLM_CODING_PLAN_API_KEY"
+  9router: "YOUR_9ROUTER_API_KEY"
