@@ -1,0 +1,18 @@
+{
+  "device": "cuda fp32",
+  "voice": "makoto",
+  "first_text_seconds": 0.943,
+  "first_audio_ready_seconds": 1.983,
+  "total_seconds": 1.993,
+  "main_api_health_ms": [
+    2.6,
+    1.7,
+    1.5
+  ],
+  "server_timings": {
+    "first_text_ms": 938,
+    "audio_ready_ms": 1978,
+    "total_ms": 1979
+  },
+  "note": "Single measured synthetic conversation; isolated QA history."
+}

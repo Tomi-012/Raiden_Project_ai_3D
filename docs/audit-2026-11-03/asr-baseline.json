@@ -1,0 +1,10 @@
+{
+  "kind": "local_generated_japanese_audio",
+  "model": "base",
+  "device": "cpu",
+  "compute_type": "float32",
+  "load_seconds": 1.732,
+  "transcribe_seconds": 1.509,
+  "transcript": "きょうはどうだった? ゆっくり話してね",
+  "note": "Cached model, generated audio, not live microphone or Indonesian ASR validation."
+}

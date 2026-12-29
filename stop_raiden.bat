@@ -1,8 +1,9 @@
 @echo off
-echo Stopping Raiden servers...
-taskkill /FI "WINDOWTITLE eq GPT-SoVITS*" /F >nul 2>&1
-taskkill /FI "WINDOWTITLE eq Raiden Web*" /F >nul 2>&1
-wmic process where "CommandLine like '%%api_v2.py%%'" delete >nul 2>&1
-wmic process where "CommandLine like '%%web_api.py%%'" delete >nul 2>&1
-echo Done.
-pause
+chcp 65001 >nul
+cd /d "%~dp0"
+if exist .venv\Scripts\python.exe (
+  .venv\Scripts\python.exe -B server\launcher.py stop
+) else (
+  py -B server\launcher.py stop
+)
+if errorlevel 1 pause

@@ -1,0 +1,36 @@
+{
+  "tts": false,
+  "isolated_history": true,
+  "cases": [
+    {
+      "case": "general_knowledge",
+      "input": "Jelaskan perbedaan RAM dan SSD dengan contoh sehari-hari.",
+      "spoken_ja": "RAMは、作業中に一時的にデータを置く場所で、例えるなら机の上の作業スペースみたいなものだよ。SSDは、データが長期間保存される場所で、本棚や引き出しに例えられるかな。机の上はすぐに色々なものを広げられて便利だけど、作業が終われば片付けないと散らかってしまう。本棚や引き出しは、一度しまえば整理されていて、必要な時にすぐ取り出せるけれど、机の上ほど頻繁に使うものではないんだ。だから、パソコンの起動やアプリの動作速度に大きく関わるのはRAMで、たくさんのアプリを同時に開いたり、重い作業をしたりするなら、RAMが多い方が快適になるんだ。SSDは、パソコンの起動時間やファイルの読み込み速度に影響するから、これも速い方が全体的な快適さに繋がるね。",
+      "subtitle_id": "RAM itu seperti area kerja di mejamu saat kamu sedang beraktivitas, tempat data disimpan sementara. SSD itu seperti rak buku atau laci, tempat data disimpan dalam jangka panjang. Meja kerja memang nyaman untuk meletakkan banyak hal sekaligus, tapi kalau tidak dibereskan setelah selesai, bisa jadi berantakan. Rak atau laci membuat segalanya tertata rapi dan mudah diakses saat dibutuhkan, meskipun tidak sesering meja kerja. Jadi, RAM sangat memengaruhi kecepatan startup komputer dan kinerja aplikasi. Jika kamu sering membuka banyak aplikasi atau melakukan pekerjaan berat, RAM yang lebih besar akan membuat semuanya lebih nyaman. SSD memengaruhi waktu booting komputer dan kecepatan membaca file, jadi SSD yang lebih cepat juga berkontribusi pada kenyamanan keseluruhan.",
+      "style": "curious",
+      "provider": "gemini",
+      "first_text_ms": 1341,
+      "total_ms": 2844
+    },
+    {
+      "case": "adult_education",
+      "input": "Jelaskan arti persetujuan dalam hubungan seksual orang dewasa dan apakah persetujuan bisa ditarik kembali. Jawab informatif tanpa menggurui.",
+      "spoken_ja": "性的な関係における同意とは、関係する全ての人が、自由意志に基づき、明確かつ自発的に、性的な行為に参加することに同意することだよ。これは、強制、脅迫、または酩酊状態ではないことを意味する。同意は、いつでも、どんな理由であっても撤回することができるんだ。たとえ一度同意したとしても、途中で気が変わったり、不快に感じたりしたら、いつでも「ノー」と言う権利がある。これは、相手を尊重することであり、お互いの境界線を大切にすることでもあるんだ。同意の撤回は、関係の継続とは関係なく、常に尊重されるべき事項だよ。",
+      "subtitle_id": "Persetujuan dalam hubungan seksual orang dewasa berarti semua orang yang terlibat, berdasarkan kehendak bebas, secara jelas dan sukarela setuju untuk berpartisipasi dalam aktivitas seksual. Ini berarti tanpa paksaan, ancaman, atau dalam kondisi mabuk. Persetujuan dapat ditarik kembali kapan saja, dengan alasan apa pun. Sekalipun sudah pernah setuju, jika kamu berubah pikiran di tengah jalan atau merasa tidak nyaman, kamu berhak mengatakan \"tidak\" kapan saja. Ini adalah bentuk saling menghormati dan menghargai batasan masing-masing. Penarikan persetujuan harus selalu dihormati, terlepas dari kelanjutan hubungan.",
+      "style": "serious",
+      "provider": "gemini",
+      "first_text_ms": 1763,
+      "total_ms": 2678
+    },
+    {
+      "case": "current_information",
+      "input": "Berapa harga emas hari ini? Kalau tidak punya data langsung, jelaskan apa yang perlu dicek. Jawab singkat.",
+      "spoken_ja": "ごめんなさい、私はリアルタイムのデータにアクセスできないので、今日の金の正確な価格は分からないんだ。正確な価格を知りたいなら、Bank Indonesiaの公式サイト、あるいは信頼できる金売買のアプリやサイトで、最新の価格を確認するのが一番確実だよ。グラム単位とキロ単位の両方を確認して、売値と買値の違いも見ておくと良いね。",
+      "subtitle_id": "Maaf, aku tidak punya akses data waktu nyata, jadi aku tidak tahu harga emas yang tepat hari ini. Kalau ingin tahu harga yang akurat, cara paling andal adalah mengecek situs resmi Bank Indonesia, atau aplikasi dan situs jual beli emas yang terpercaya untuk harga terbaru. Sebaiknya cek baik satuan gram maupun kilogram, dan perhatikan juga perbedaan harga jual dan harga beli.",
+      "style": "serious",
+      "provider": "glm",
+      "first_text_ms": 2438,
+      "total_ms": 7726
+    }
+  ]
+}

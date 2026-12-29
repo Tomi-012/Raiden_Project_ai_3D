@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": "import:fastapi",
+      "ok": true
+    },
+    {
+      "check": "import:uvicorn",
+      "ok": true
+    },
+    {
+      "check": "import:httpx",
+      "ok": true
+    },
+    {
+      "check": "import:numpy",
+      "ok": true
+    },
+    {
+      "check": "import:scipy",
+      "ok": true
+    },
+    {
+      "check": "import:soundfile",
+      "ok": true
+    },
+    {
+      "check": "import:sounddevice",
+      "ok": true
+    },
+    {
+      "check": "import:pykakasi",
+      "ok": true
+    },
+    {
+      "check": "import:psutil",
+      "ok": true
+    },
+    {
+      "check": "llm_configured",
+      "ok": true,
+      "note": "Keberadaan konfigurasi; bukan uji kuota/provider."
+    },
+    {
+      "check": "voice:shogun",
+      "ok": true,
+      "seconds": 8.9
+    },
+    {
+      "check": "voice:makoto",
+      "ok": true,
+      "seconds": 5.05
+    },
+    {
+      "check": "file:client/vendor/three/build/three.module.js",
+      "ok": true
+    },
+    {
+      "check": "file:client/vendor/three-vrm/three-vrm.module.min.js",
+      "ok": true
+    },
+    {
+      "check": "file:GPT-SoVITS/api_v2.py",
+      "ok": true
+    },
+    {
+      "check": "file:GPT-SoVITS/venv/Scripts/python.exe",
+      "ok": true
+    },
+    {
+      "check": "file:GPT-SoVITS/GPT_SoVITS/pretrained_models/gsv-v2final-pretrained/s2G2333k.pth",
+      "ok": true
+    },
+    {
+      "check": "engine_imports",
+      "ok": true,
+      "details": "2.6.0+cpu\ncuda_available=False",
+      "note": "CPU didukung; GPU memerlukan lingkungan CUDA terpisah yang diuji."
+    }
+  ]
+}

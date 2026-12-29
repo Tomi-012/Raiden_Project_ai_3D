@@ -1,0 +1,38 @@
+[
+  {
+    "device": "cpu",
+    "voice": "shogun",
+    "seconds": 3.427,
+    "audio_seconds": 0.68,
+    "rms": 0.0042,
+    "file": "shogun-cpu-phrase.wav",
+    "asr_check": ""
+  },
+  {
+    "device": "cpu",
+    "voice": "makoto",
+    "seconds": 1.806,
+    "audio_seconds": 2.0,
+    "rms": 0.0886,
+    "file": "makoto-cpu-phrase.wav",
+    "asr_check": "ゆっくり話してね"
+  },
+  {
+    "device": "cuda",
+    "voice": "shogun",
+    "seconds": 1.854,
+    "audio_seconds": 3.84,
+    "rms": 0.115,
+    "file": "shogun-cuda-phrase.wav",
+    "asr_check": "ゆっくり話してね"
+  },
+  {
+    "device": "cuda",
+    "voice": "makoto",
+    "seconds": 1.011,
+    "audio_seconds": 2.26,
+    "rms": 0.0852,
+    "file": "makoto-cuda-phrase.wav",
+    "asr_check": "ゆっくり話してね"
+  }
+]

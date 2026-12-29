@@ -1,0 +1,42 @@
+[
+  {
+    "voice": "shogun",
+    "first_text_seconds": 1.353,
+    "first_audio_ready_seconds": 3.549,
+    "total_seconds": 6.911,
+    "health_during_generation_ms": 1016.4,
+    "audio_phrases": 3,
+    "reply": {
+      "spoken_ja": "おかえりなさい。お疲れ様でした。疲れているのですね。",
+      "subtitle_id": "Selamat datang kembali. Kau sudah bekerja keras. Kau pasti lelah sekali.",
+      "style": "warm",
+      "provider": "gemini"
+    },
+    "timing": {
+      "first_text_ms": 1344,
+      "audio_ready_ms": 3376,
+      "total_ms": 6902
+    },
+    "warnings": []
+  },
+  {
+    "voice": "makoto",
+    "first_text_seconds": 0.903,
+    "first_audio_ready_seconds": 3.525,
+    "total_seconds": 5.414,
+    "health_during_generation_ms": 13.1,
+    "audio_phrases": 2,
+    "reply": {
+      "spoken_ja": "それは良い考えです。ゆっくり休んでください。",
+      "subtitle_id": "Itu ide yang bagus. Silakan beristirahat dengan tenang.",
+      "style": "gentle",
+      "provider": "gemini"
+    },
+    "timing": {
+      "first_text_ms": 899,
+      "audio_ready_ms": 3521,
+      "total_ms": 5411
+    },
+    "warnings": []
+  }
+]

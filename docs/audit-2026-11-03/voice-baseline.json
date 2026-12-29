@@ -1,0 +1,12 @@
+{
+  "kind": "single_local_baseline",
+  "text": "今日はどうだった？ゆっくり話してね。",
+  "engine": "GPT-SoVITS v2",
+  "device": "cpu",
+  "elapsed_seconds": 7.78,
+  "audio_seconds": 5.72,
+  "rtf": 1.36,
+  "sample_rate": 32000,
+  "bytes": 366124,
+  "note": "First synthesis after server startup; no listening quality score; no external LLM call."
+}

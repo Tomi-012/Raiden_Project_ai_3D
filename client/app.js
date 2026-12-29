@@ -1,4 +1,6 @@
-﻿import * as THREE from 'three';
+import { NaturalMotion, MOTION_BONES } from './natural-motion.js?v=35';
+import { initConversation, loadSettings } from './conversation.js?v=35';
+import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { retargetClip } from 'three/addons/utils/SkeletonUtils.js';
@@ -13,11 +15,34 @@ let analyser = null;
 let isSpeaking = false;
 let blinkTimer = 0;
 let nextBlinkTime = 3;
+let avatarMixer = null;
+let modelGeneration = 0, animationGeneration = 0;
+const animationCache = new Map();
+let playbackClock = null;
+let audioBins = new Uint8Array(128);
+let currentStyle = 'neutral', conversationState = 'idle';
+let naturalMotion = null;
+let lastMotionSample = 0;
+let speechEnergy = 0;
+const faceWeights = { happy: 0, relaxed: 0, sad: 0 };
+const preferences = loadSettings();
+let reducedMotion = preferences.reducedMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+let renderQuality = preferences.quality || 'balanced';
+let lastRender = 0;
+let avatarBounds = null;
+let cameraFraming = preferences.framing || 'full';
 let mixers = []; // crossfade: {mixer, action, weight, state: 'in'|'full'|'out'}
 const bones = {};
 const mouseNdc = { x: 0, y: 0 };
+// lip-sync state (global — dipakai animate() & playAudioWithLipSync)
+const mouth = { aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 };
+let audioPeak = 0.15;
+let visemeTrack = [];
+let visemeActive = false;
+let visemeTimer = 0;
+let visemePer = 0.18; // detik per mora — dikalibrasi dari durasi audio nyata
 
-const DEFAULT_VRM_FALLBACK = 'https://pixiv.github.io/three-vrm/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm';
+const DEFAULT_VRM_FALLBACK = '/models/raiden-test.vrm';
 
 window.addEventListener('pointermove', (e) => {
   mouseNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -33,6 +58,15 @@ window.addEventListener('unhandledrejection', (e) => {
   if (el) el.textContent = 'Error: ' + (e.reason?.message || e.reason);
 });
 
+// resume audio context pada gesture pertama (kebijakan autoplay browser)
+['pointerdown', 'keydown'].forEach((ev) =>
+  window.addEventListener(ev, () => {
+    if (audioContext && audioContext.state === 'suspended') {
+      audioContext.resume().catch(() => {});
+    }
+  }, { passive: true })
+);
+
 // --- Init Three.js Scene ---
 function initScene() {
   const container = document.getElementById('canvas-container');
@@ -41,12 +75,12 @@ function initScene() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0xffffff);
 
-  camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.1, 20.0);
+  camera = new THREE.PerspectiveCamera(30, container.clientWidth / Math.max(1, container.clientHeight), 0.05, 30);
   camera.position.set(0.0, 1.30, 1.45);
 
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(container.clientWidth, container.clientHeight, false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, renderQuality === 'high' ? 2 : renderQuality === 'low' ? 1 : 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
 
@@ -54,7 +88,7 @@ function initScene() {
   controls.target.set(0.0, 1.3, 0.0);
   controls.enablePan = false;
   controls.minDistance = 0.5;
-  controls.maxDistance = 3.0;
+  controls.maxDistance = 8.0;
   controls.update();
 
   const light = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -65,22 +99,54 @@ function initScene() {
   scene.add(ambient);
 
   window.addEventListener('resize', onWindowResize);
+  const syncViewport = () => { document.documentElement.style.setProperty('--app-height', (window.visualViewport?.height || innerHeight) + 'px'); onWindowResize(); };
+  window.visualViewport?.addEventListener('resize', syncViewport);
+  syncViewport();
+  const observer = new ResizeObserver(onWindowResize);
+  observer.observe(container);
+  observer.observe(document.getElementById('bottom-bar'));
+}
+
+function fitAvatar() {
+  if (!avatarBounds || !currentVrm) return;
+  const container = document.getElementById('canvas-container');
+  const width = Math.max(1, container.clientWidth), height = Math.max(1, container.clientHeight);
+  const aspect = width / height;
+  const center = avatarBounds.getCenter(new THREE.Vector3());
+  const size = avatarBounds.getSize(new THREE.Vector3());
+  const topReserve = width < 600 ? 95 : 85;
+  const bottomReserve = Math.max(width < 600 ? 140 : 155, document.getElementById('bottom-bar').offsetHeight + 30);
+  const available = Math.max(0.35, (height - topReserve - bottomReserve) / height);
+  const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  let targetY, distance;
+  if (cameraFraming === 'portrait') {
+    const head = new THREE.Vector3(); bones.head?.getWorldPosition(head);
+    targetY = head.y - size.y * 0.15;
+    distance = Math.max(size.y * 0.7 / (2 * tangent * available), size.x / (2 * tangent * aspect * 0.9));
+  } else {
+    distance = Math.max(size.y / (2 * tangent * available), size.x / (2 * tangent * aspect * 0.88)) * 1.04;
+    targetY = center.y - (bottomReserve - topReserve) / (2 * height) * size.y / available;
+  }
+  const direction = camera.position.clone().sub(controls.target).normalize();
+  if (!Number.isFinite(direction.x) || direction.lengthSq() < 0.1) direction.set(0, 0, 1);
+  controls.target.set(center.x, targetY, center.z);
+  camera.position.copy(controls.target).addScaledVector(direction, distance);
+  controls.update();
 }
 
 function onWindowResize() {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const container = document.getElementById('canvas-container');
+  if (!renderer || !camera || !container.clientHeight) return;
+  const width = container.clientWidth, height = container.clientHeight;
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(width, height, false);
+  fitAvatar();
 }
 
 // --- Bones helper ---
 function grabBones(vrm) {
-  const names = ['hips', 'spine', 'chest', 'neck', 'head',
-    'leftUpperArm', 'leftLowerArm', 'leftHand',
-    'rightUpperArm', 'rightLowerArm', 'rightHand',
-    'leftUpperLeg', 'leftLowerLeg', 'leftFoot',
-    'rightUpperLeg', 'rightLowerLeg', 'rightFoot'];
-  for (const n of names) bones[n] = vrm.humanoid?.getNormalizedBoneNode(n) || null;
+  for (const name of MOTION_BONES) bones[name] = vrm.humanoid?.getNormalizedBoneNode(name) || null;
 }
 
 // Natural A-pose: lower the arms from T-pose.
@@ -105,13 +171,19 @@ function applyRestPose(vrm) {
     arm.getWorldPosition(shoulderY);
 
     const downSign = test(-1) < test(1) ? -1 : 1;
-    arm.rotation.set(0.05, 0, downSign * (1.15 + Math.random() * 0.05));
+    arm.rotation.set(0.025, 0, downSign * (1.36 + Math.random() * 0.015));
+    const forearm = bones[side + 'LowerArm'];
+    if (forearm) forearm.rotation.set(0, downSign * 0.18, 0);
   }
   vrm.update(0);
 }
 
 // --- Load VRM Model ---
-function loadVRM(url) {
+function loadVRM(url, revoke = false) {
+  const generation = ++modelGeneration;
+  ++animationGeneration;
+  document.getElementById('load-error').textContent = '';
+  document.getElementById('load-retry').hidden = true;
   const status = document.getElementById('load-status');
   const loader = new GLTFLoader();
   loader.crossOrigin = 'anonymous';
@@ -124,28 +196,43 @@ function loadVRM(url) {
   loader.load(
     url,
     (gltf) => {
+      if (revoke) URL.revokeObjectURL(url);
+      if (generation !== modelGeneration) { VRMUtils.deepDispose(gltf.scene); return; }
       const vrm = gltf.userData.vrm;
       if (!vrm) {
-        alert('Invalid VRM file.');
+        document.getElementById('load-error').textContent = 'Berkas ini bukan model VRM yang didukung.';
+        document.getElementById('load-retry').hidden = false;
         return;
       }
 
+      if (avatarMixer) { avatarMixer.stopAllAction(); avatarMixer.uncacheRoot(currentVrm.scene); }
       if (currentVrm) {
         scene.remove(currentVrm.scene);
         VRMUtils.deepDispose(currentVrm.scene);
       }
       mixers = [];
+      currentAnim = null;
+      naturalMotion = null;
+      animationCache.clear();
+      avatarMixer = new THREE.AnimationMixer(vrm.scene);
+      avatarMixer.addEventListener('finished', event => {
+        const entry = mixers.find(m => m.action === event.action);
+        if (entry) entry.state = 'out';
+      });
 
       VRMUtils.removeUnnecessaryVertices(gltf.scene);
-      VRMUtils.removeUnnecessaryJoints(gltf.scene);
+      VRMUtils.combineSkeletons(gltf.scene);
 
       currentVrm = vrm;
       scene.add(vrm.scene);
       VRMUtils.rotateVRM0(vrm);
       grabBones(vrm);
+      pickSmileExpression();
       applyRestPose(vrm);
-      storeRestPose();
-      const rawHip = vrm.humanoid?.getBoneNode('hips');
+      naturalMotion = new NaturalMotion(vrm, { intensity: preferences.motionIntensity ?? 1 });
+      vrm.scene.updateMatrixWorld(true);
+      avatarBounds = new THREE.Box3().setFromObject(vrm.scene);
+      const rawHip = vrm.humanoid?.getRawBoneNode('hips');
       rawHipRest = rawHip ? rawHip.position.clone() : null;
 
       const head = bones.head;
@@ -155,12 +242,11 @@ function loadVRM(url) {
         camera.position.set(0.0, headPos.y + 0.10, 1.45);
         controls.target.set(0.0, headPos.y - 0.10, 0.0);
         controls.update();
+        onWindowResize();
       }
 
       document.getElementById('loading-screen').style.opacity = '0';
-      setTimeout(() => {
-        document.getElementById('loading-screen').style.display = 'none';
-      }, 500);
+      document.getElementById('loading-screen').style.display = 'none';
 
       if (!greeted && animationFiles.includes(GREETING_FILE)) {
         greeted = true;
@@ -180,11 +266,16 @@ function loadVRM(url) {
       }
     },
     (error) => {
+      if (revoke) URL.revokeObjectURL(url);
+      if (generation !== modelGeneration) return;
       console.warn('VRM load failed:', error);
       if (url !== DEFAULT_VRM_FALLBACK) {
         loadVRM(DEFAULT_VRM_FALLBACK);
       } else {
-        status.textContent = 'Failed to load model. Use top-right button to pick a .vrm file.';
+        status.textContent = 'Avatar belum berhasil dimuat.';
+        document.getElementById('load-error').textContent = 'Periksa file model lalu coba muat ulang.';
+        document.getElementById('load-retry').hidden = false;
+        if (currentVrm) document.getElementById('loading-screen').style.display = 'none';
       }
     }
   );
@@ -266,7 +357,7 @@ let rawHipRest = null;
 // Convert Mixamo hip track (centimeters, absolute) to VRM meters + rest offset
 function fixFbxClip(clip, srcClip) {
   if (!rawHipRest || !currentVrm) return clip;
-  const hipsName = currentVrm.humanoid?.getBoneNode('hips')?.name;
+  const hipsName = currentVrm.humanoid?.getRawBoneNode('hips')?.name;
   if (!hipsName) return clip;
   const srcTrack = srcClip.tracks.find((t) => t.name === 'mixamorig:Hips.position');
   if (!srcTrack) return clip;
@@ -284,112 +375,69 @@ function fixFbxClip(clip, srcClip) {
 }
 
 function playClipOnVrm(clip, opts = {}) {
-  // fade-out semua animasi lama
-  for (const m of mixers) if (m.state !== "out") m.state = "out";
-
-  const mixer = new THREE.AnimationMixer(currentVrm.scene);
-  const action = mixer.clipAction(clip);
-  action.setEffectiveWeight(0); // mulai dari 0 -> fade-in halus
-  action.play();
-  if (opts.once) {
-    action.setLoop(THREE.LoopOnce);
-    action.clampWhenFinished = false;
-  }
-  const entry = { mixer, action, weight: 0, state: "in", elapsed: 0, maxDur: opts.maxDur || 0 };
-  mixers.push(entry);
-
-  if (opts.once) {
-    pendingEnd = opts.onEnd || null;
-    mixer.addEventListener("finished", () => {
-      // fade-out halus, bukan snap kaku
-      if (entry.state !== "dead") {
-        entry.state = "out";
-        // onEnd akan dipanggil setelah fade selesai di loop animate
-      }
-    });
-  } else {
-    pendingEnd = null;
-  }
+  const action = avatarMixer.clipAction(clip);
+  mixers = mixers.filter(entry => entry.action !== action);
+  for (const entry of mixers) { entry.state = 'out'; entry.onEnd = null; }
+  action.reset().setEffectiveWeight(0).play();
+  action.setLoop(opts.once ? THREE.LoopOnce : THREE.LoopRepeat, opts.once ? 1 : Infinity);
+  action.clampWhenFinished = Boolean(opts.once);
+  mixers.push({ action, weight: 0, state: 'in', elapsed: 0, maxDur: opts.maxDur || 0, onEnd: opts.onEnd });
 }
 
 function finishEntryNow(entry) {
-  if (entry.state === "dead") return;
-  entry.state = "dead";
-  mixers = mixers.filter((m) => m !== entry);
-  resetToRest();
-  const cb = pendingEnd;
-  pendingEnd = null;
-  if (cb) cb();
+  if (entry.state === 'dead') return;
+  entry.state = 'dead';
+  entry.action.stop();
+  const callback = entry.onEnd;
+  entry.onEnd = null;
+  if (callback) callback();
 }
 
-function animPlaying() {
-  return mixers.some((m) => m.state === "in" || m.state === "full");
-}
-
+function animPlaying() { return mixers.some(entry => entry.state !== 'dead' && entry.state !== 'out'); }
 function fadeOutAllAnims() {
-  pendingEnd = null;
-  for (const m of mixers) if (m.state !== "out") m.state = "out";
+  for (const entry of mixers) { entry.state = 'out'; entry.onEnd = null; }
 }
 
 async function playVRMA(name, opts = {}) {
+  const generation = ++animationGeneration;
+  const model = currentVrm;
   currentAnim = name;
-  pendingEnd = null;
   idleGap = 0;
-  if (!name || !currentVrm) {
-    fadeOutAllAnims();
-    resetToRest();
-    return;
-  }
-
+  if (!name || !model || reducedMotion) { fadeOutAllAnims(); return; }
   try {
-    if (name.toLowerCase().endsWith('.fbx')) {
-      new FBXLoader().load(
-        '/animations/' + encodeURIComponent(name),
-        (fbxRoot) => {
-          if (!currentVrm || !fbxRoot.animations.length) return;
-          const names = {};
-          for (const [m, h] of Object.entries(MIXAMO_MAP)) {
-            const bone = currentVrm.humanoid?.getBoneNode(h);
-            if (bone) names[m] = bone.name;
-          }
-          const srcClip = fbxRoot.animations[0];
-          const clip = retargetClip(currentVrm.scene, fbxRoot, srcClip, {
-            names,
-            preserveHipPosition: false,
-          });
-          fixFbxClip(clip, srcClip);
-          if (!clip || clip.duration < 0.02) {
-            console.warn('animation empty, skipping:', name);
-            return;
-          }
-          playClipOnVrm(clip, opts);
-        },
-        undefined,
-        (e) => console.warn('FBX load failed:', name, e)
-      );
-      return;
-    }
-
-    const { VRMAnimationLoaderPlugin, createVRMAnimationClip } = await import('@pixiv/three-vrm-animation');
-    const loader = new GLTFLoader();
-    loader.register((parser) => new VRMAnimationLoaderPlugin(parser));
-    loader.load(
-      '/animations/' + encodeURIComponent(name),
-      (gltf) => {
-        const vrma = gltf.userData.vrmAnimations?.[0];
-        if (!vrma || !currentVrm) return;
-        const clip = createVRMAnimationClip(vrma, currentVrm);
-        if (!clip || clip.duration < 0.02) {
-          console.warn('animation empty, skipping:', name);
-          return;
+    const key = model.scene.uuid + ':' + name;
+    let clip = animationCache.get(key);
+    if (!clip) {
+      if (name.toLowerCase().endsWith('.fbx')) {
+        const root = await new FBXLoader().loadAsync('/animations/' + encodeURIComponent(name));
+        if (!root.animations.length) return;
+        const names = {};
+        for (const [mixamo, human] of Object.entries(MIXAMO_MAP)) {
+          const bone = model.humanoid?.getRawBoneNode(human);
+          if (bone) names[mixamo] = bone.name;
         }
-        playClipOnVrm(clip, opts);
-      },
-      undefined,
-      (e) => console.warn('VRMA load failed:', e)
-    );
-  } catch (e) {
-    console.warn('animation plugin unavailable:', e);
+        clip = retargetClip(model.scene, root, root.animations[0], { names, preserveHipPosition: false });
+        if (generation !== animationGeneration || model !== currentVrm) return;
+        fixFbxClip(clip, root.animations[0]);
+      } else {
+        const { VRMAnimationLoaderPlugin, createVRMAnimationClip } = await import('@pixiv/three-vrm-animation');
+        const loader = new GLTFLoader();
+        loader.register(parser => new VRMAnimationLoaderPlugin(parser));
+        const gltf = await loader.loadAsync('/animations/' + encodeURIComponent(name));
+        if (generation !== animationGeneration || model !== currentVrm) return;
+        const vrma = gltf.userData.vrmAnimations?.[0];
+        if (!vrma) throw new Error('Clip animasi kosong');
+        clip = createVRMAnimationClip(vrma, model);
+      }
+      if (!clip || clip.duration < 0.02) throw new Error('Durasi animasi tidak valid');
+      animationCache.set(key, clip);
+    }
+    if (generation === animationGeneration && model === currentVrm) playClipOnVrm(clip, opts);
+  } catch (error) {
+    if (generation !== animationGeneration) return;
+    console.warn('Animasi belum tersedia:', name, error);
+    currentAnim = null;
+    mode = 'idle';
   }
 }
 
@@ -399,7 +447,7 @@ function autoPlaylist() {
 }
 
 function updateAutoState(delta) {
-  if (!autoMode || !currentVrm || mode === 'speech') return;
+  if (!autoMode || !currentVrm || mode === 'speech' || conversationState !== 'idle' || naturalMotion?.previewing) return;
   // jika ada animasi auto (bukan idle) yang sedang jalan, tunggu
   const hasNonIdleAnim = mixers.some(m => (m.state === "in" || m.state === "full") && currentAnim !== IDLE_FILE);
   if (hasNonIdleAnim) return;
@@ -416,98 +464,71 @@ function updateAutoState(delta) {
   });
 }
 
-const restPose = {};
-
-function storeRestPose() {
-  for (const n in bones) {
-    const b = bones[n];
-    if (b) restPose[n] = { pos: b.position.clone(), rot: b.rotation.clone() };
-  }
-}
-
-function resetToRest() {
-  for (const n in restPose) {
-    const b = bones[n];
-    if (b) {
-      b.position.copy(restPose[n].pos);
-      b.rotation.copy(restPose[n].rot);
-    }
-  }
-}
-
 // --- Animation Loop ---
-function animate() {
+function animate(now = performance.now()) {
   requestAnimationFrame(animate);
-  const delta = Math.min(clock.getDelta(), 0.1); // clamp: no physics explosion after tab switch
-  const time = clock.getElapsedTime();
-
-  updateAutoState(delta);
-
+  if (document.hidden) { clock.getDelta(); return; }
+  const fps = renderQuality === 'low' || reducedMotion ? 30 : 60;
+  if (now - lastRender < 1000 / fps - 1) return;
+  lastRender = now;
+  const delta = Math.min(clock.getDelta(), 0.08);
+  if (!reducedMotion) updateAutoState(delta);
   if (currentVrm) {
-    // update semua mixer aktif + fade in/out
-    let anyAnim = false;
-    for (const m of mixers) {
-      if (m.state === "in") {
-        m.weight = Math.min(1, m.weight + delta / FADE_SEC);
-        if (m.weight >= 1) m.state = "full";
-      } else if (m.state === "out") {
-        m.weight -= delta / FADE_SEC;
-        if (m.weight <= 0) {
-          m.state = "dead";
-          // panggil onEnd setelah fade selesai (untuk once)
-          if (pendingEnd) {
-            const cb = pendingEnd;
-            pendingEnd = null;
-            resetToRest();
-            if (cb) cb();
-            // jangan reset lagi di finished handler
-            pendingEnd = null;
-          }
-        }
+    naturalMotion?.restoreBase();
+    for (const entry of mixers) {
+      entry.elapsed += delta;
+      if (entry.state === 'in') {
+        entry.weight = Math.min(1, entry.weight + delta / FADE_SEC);
+        if (entry.weight === 1) entry.state = 'full';
+      } else if (entry.state === 'out') {
+        entry.weight = Math.max(0, entry.weight - delta / FADE_SEC);
       }
-      m.elapsed += delta;
-      if (m.maxDur && m.elapsed >= m.maxDur && m.state !== "out" && m.state !== "dead") {
-        finishEntryNow(m);
+      if ((entry.state === 'out' && entry.weight === 0) || (entry.maxDur && entry.elapsed > entry.maxDur)) {
+        finishEntryNow(entry);
         continue;
       }
-      m.action.setEffectiveWeight(m.weight);
-      m.mixer.update(delta);
-      if (m.state !== "dead" && m.state !== "out") anyAnim = true;
+      entry.action.setEffectiveWeight(entry.weight);
     }
-    mixers = mixers.filter((m) => m.state !== "dead");
-
-    if (anyAnim) {
-      // sedang crossfade / animasi jalan — procedural hanya melengkapi
-    } else if (animationFiles.includes(IDLE_FILE) && currentVrm && mode !== 'speech') {
-      // idle file-based: mainkan Idle.vrma secara loop (sekali saja, tidak spam tiap frame)
-      if (currentAnim !== IDLE_FILE) {
-        playVRMA(IDLE_FILE);
-      }
-    } else {
-      proceduralMotion(delta, time);
-    }
-
-    // Natural Blinking (double-blink sometimes)
+    mixers = mixers.filter(entry => entry.state !== 'dead');
+    avatarMixer?.update(delta);
+    const externalWeight = Math.min(1, mixers.reduce((sum, entry) => sum + entry.weight, 0));
+    naturalMotion?.step(delta, { state: conversationState, speaking: isSpeaking, style: currentStyle,
+      energy: speechEnergy, gaze: mouseNdc, externalWeight, reducedMotion });
     blinkTimer += delta;
     if (blinkTimer > nextBlinkTime) {
-      const blinkProgress = (blinkTimer - nextBlinkTime) / 0.15;
-      if (blinkProgress <= 1.0) {
-        setExpression('blink', Math.sin(blinkProgress * Math.PI));
-      } else {
-        setExpression('blink', 0);
-        blinkTimer = 0;
-        nextBlinkTime = Math.random() < 0.15 ? 0.25 : 2 + Math.random() * 4;
-      }
+      const progress = (blinkTimer - nextBlinkTime) / 0.16;
+      setExpression('blink', progress < 1 ? Math.sin(progress * Math.PI) : 0);
+      if (progress >= 1) { blinkTimer = 0; nextBlinkTime = 2.5 + Math.random() * 4; }
     }
+    const desired = { happy: isSpeaking && ['warm','playful'].includes(currentStyle) ? 0.09 : 0, relaxed: isSpeaking && currentStyle === 'gentle' ? 0.08 : 0, sad: isSpeaking && currentStyle === 'serious' ? 0.035 : 0 };
+    for (const name of Object.keys(faceWeights)) {
+      faceWeights[name] += (desired[name] - faceWeights[name]) * Math.min(1, delta * 3);
+      if (currentVrm.expressionManager?.getExpression(name)) setExpression(name, faceWeights[name]);
+    }
+    updateLipSync(delta);
 
-// Smooth lip-sync: adaptive normalization keeps mouth visible at any volume
-const mouth = { aa: 0, ih: 0, oh: 0 };
-let audioPeak = 0.15;
+    currentVrm.update(delta);
+    if (naturalMotion && now - lastMotionSample > 250) {
+      lastMotionSample = now;
+      const metrics = { ...naturalMotion.metrics, rawFootDriftMm: naturalMotion.rawFootDriftMm(), style: naturalMotion.style, reduced: reducedMotion,
+        joints: Object.fromEntries(['hips','spine','head','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm'].filter(name=>bones[name]).map(name=>[name,bones[name].quaternion.toArray().map(v=>Math.round(v*10000)/10000)])) };
+      document.getElementById('canvas-container').dataset.motion = JSON.stringify(metrics);
+      document.getElementById('canvas-container').dataset.motionState = metrics.state;
+      document.getElementById('canvas-container').dataset.motionGesture = metrics.gesture;
+    }
+  }
 
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// Smooth lip-sync: viseme A/I/U/E/O dari teks + volume adaptif
+// (state global: mouth, visemeTrack, visemeActive, visemeTimer)
 function updateLipSync(delta) {
-  let tAa = 0, tIh = 0, tOh = 0;
+  let tAa = 0, tIh = 0, tOu = 0, tEe = 0, tOh = 0;
+  speechEnergy = 0;
   if (isSpeaking && analyser) {
-    const data = new Uint8Array(analyser.frequencyBinCount);
+    const data = audioBins;
     analyser.getByteFrequencyData(data);
     const n = data.length;
     let low = 0, mid = 0, high = 0, all = 0;
@@ -522,363 +543,143 @@ function updateLipSync(delta) {
     const level = all / n / 255;
     audioPeak = Math.max(audioPeak * 0.995, level, 0.12);
     const norm = Math.min(1.3, level / audioPeak);
+    speechEnergy = Math.min(1, norm);
 
-    low = low / (nLow || 1) / 255 / Math.max(audioPeak, 0.001);
-    mid = mid / (nMid || 1) / 255 / Math.max(audioPeak, 0.001);
-    high = high / (n - nLow - nMid || 1) / 255 / Math.max(audioPeak, 0.001);
-
-    const speaking = norm > 0.25 ? 1 : 0.35;
-    tAa = Math.min(0.38, (0.12 + low * 0.45) * speaking * norm);
-    tIh = Math.min(0.22, mid * 0.38 * speaking * norm);
-    tOh = Math.min(0.28, high * 0.45 * speaking * norm);
-  }
-
-  const kAttack = Math.min(1, delta * 12);
-  const kRelease = Math.min(1, delta * 5);
-  mouth.aa += (tAa - mouth.aa) * (tAa > mouth.aa ? kAttack : kRelease);
-  mouth.ih += (tIh - mouth.ih) * (tIh > mouth.ih ? kAttack : kRelease);
-  mouth.oh += (tOh - mouth.oh) * (tOh > mouth.oh ? kAttack : kRelease);
-
-  setExpression('aa', mouth.aa);
-  setExpression('ih', mouth.ih);
-  setExpression('oh', mouth.oh);
-}
-
-    updateLipSync(delta);
-
-    currentVrm.update(delta);
-  }
-
-  controls.update();
-  renderer.render(scene, camera);
-}
-
-// Idle + talking motion, all procedural (no assets needed)
-let glanceTimer = 0;
-let glanceHold = 0;
-let glanceTarget = { y: 0, x: 0 };
-
-function proceduralMotion(delta, time) {
-  const restZ = { left: 1.15, right: 1.15 };
-
-  // Glance hidup: lebih sering & lebih terlihat
-  glanceTimer += delta;
-  if (glanceHold > 0) {
-    glanceHold -= delta;
-  } else if (glanceTimer > 5 + Math.random() * 5) {
-    glanceTimer = 0;
-    glanceHold = 1.0 + Math.random() * 1.6;
-    glanceTarget.y = (Math.random() - 0.5) * 0.9;
-    glanceTarget.x = (Math.random() - 0.5) * 0.35;
-  }
-
-  // Hips: breathing + weight shift lebih hidup
-  if (bones.hips) {
-    if (bones.hips.userData.restY === undefined) bones.hips.userData.restY = bones.hips.position.y;
-    if (bones.hips.userData.restX === undefined) bones.hips.userData.restX = bones.hips.position.x;
-    bones.hips.position.y = bones.hips.userData.restY + Math.sin(time * 1.6) * 0.012;
-    bones.hips.position.x = bones.hips.userData.restX + Math.sin(time * 0.5) * 0.008;
-    bones.hips.rotation.y = Math.sin(time * 0.35) * 0.08;
-    bones.hips.rotation.z = Math.sin(time * 0.5) * 0.035;
-  }
-  // Spine/chest: napas lebih terlihat
-  if (bones.spine) {
-    bones.spine.rotation.x = Math.sin(time * 1.6) * 0.035;
-    bones.spine.rotation.z = Math.sin(time * 0.5 + 1.0) * 0.035;
-  }
-  if (bones.chest) {
-    bones.chest.rotation.y = Math.sin(time * 0.35 + Math.PI) * 0.07;
-    bones.chest.rotation.x = Math.sin(time * 1.4) * 0.015;
-  }
-  // Kaki: goyangan halus biar tidak kaku patung
-  if (bones.leftUpperLeg) bones.leftUpperLeg.rotation.z = Math.sin(time * 0.6) * 0.02;
-  if (bones.rightUpperLeg) bones.rightUpperLeg.rotation.z = Math.sin(time * 0.6 + Math.PI) * 0.02;
-  if (bones.leftLowerLeg) bones.leftLowerLeg.rotation.x = Math.sin(time * 0.9) * 0.015;
-  if (bones.rightLowerLeg) bones.rightLowerLeg.rotation.x = Math.sin(time * 0.9 + Math.PI) * 0.015;
-
-  // Head: follow mouse cursor + occasional soft glance
-  if (bones.head) {
-    let targetY, targetX;
-    if (glanceHold > 0) {
-      targetY = glanceTarget.y;
-      targetX = glanceTarget.x;
-      const k = Math.min(1, delta * 2.5);
-      bones.head.rotation.y += (targetY - bones.head.rotation.y) * k;
-      bones.head.rotation.x += (targetX - bones.head.rotation.x) * k;
+    if (visemeActive && visemeTrack.length) {
+      // mode viseme: 70% awal = vokal, 30% akhir = BIBIR RAPAT (konsonan tertutup alami)
+      visemeTimer = playbackClock ? Math.max(0, audioContext.currentTime - playbackClock.start) : visemeTimer + delta;
+      const idx = Math.min(visemeTrack.length - 1, Math.floor(visemeTimer / visemePer));
+      const tInSlot = (visemeTimer % visemePer) / visemePer;
+      const v = tInSlot < 0.7 ? visemeTrack[idx] : null;
+      const open = norm > 0.10 ? Math.min(0.38, norm * 0.36) : 0;
+      tAa = v === "aa" ? open : 0;
+      tIh = v === "ih" ? open * 0.55 : 0;
+      tOh = v === "oh" ? open * 0.75 : 0;
+      tOu = v === "ou" ? open * 0.65 : 0;
+      tEe = v === "ee" ? open * 0.6 : 0;
     } else {
-      targetY = mouseNdc.x * 0.35 + Math.sin(time * 0.5) * 0.03;
-      targetX = mouseNdc.y * 0.18 + Math.sin(time * 0.8) * 0.015;
-      bones.head.rotation.y += (targetY - bones.head.rotation.y) * Math.min(1, delta * 1.2);
-      bones.head.rotation.x += (targetX - bones.head.rotation.x) * Math.min(1, delta * 1.2);
+      const speaking = norm > 0.25 ? 1 : 0.35;
+      low = low / (nLow || 1) / 255 / Math.max(audioPeak, 0.001);
+      mid = mid / (nMid || 1) / 255 / Math.max(audioPeak, 0.001);
+      high = high / (n - nLow - nMid || 1) / 255 / Math.max(audioPeak, 0.001);
+      tAa = Math.min(0.38, (0.12 + low * 0.45) * speaking * norm);
+      tIh = Math.min(0.22, mid * 0.38 * speaking * norm);
+      tOh = Math.min(0.28, high * 0.45 * speaking * norm);
     }
-    bones.head.rotation.z = Math.cos(time * 0.8) * 0.015;
   }
 
-  // Arms: sway lebih hidup
-  for (const side of ['left', 'right']) {
-    const arm = bones[side + 'UpperArm'];
-    const fore = bones[side + 'LowerArm'];
-    if (!arm) continue;
-    const phase = side === 'left' ? 0 : Math.PI;
-    arm.rotation.z = (arm.rotation.z < 0 ? -1 : 1) * restZ[side] + Math.sin(time * 0.8 + phase) * 0.07;
-    arm.rotation.x = Math.sin(time * 0.6 + phase) * 0.08;
-    if (fore) {
-      fore.rotation.x = -0.15 + Math.sin(time * 1.1 + phase) * 0.05;
-      fore.rotation.z *= 0.97;
-    }
+  // transisi mulut: buka halus, tutup lebih tegas supaya bibir benar-benar rapat antar suku kata
+  const kAttack = Math.min(1, delta * 7);
+  const kRelease = Math.min(1, delta * 4.5);
+  const targets = { aa: tAa, ih: tIh, ou: tOu, ee: tEe, oh: tOh };
+  for (const k of Object.keys(targets)) {
+    mouth[k] += (targets[k] - mouth[k]) * (targets[k] > mouth[k] ? kAttack : kRelease);
+    setExpression(k, mouth[k]);
   }
 }
+
 
 function setExpression(name, val) {
   if (!currentVrm || !currentVrm.expressionManager) return;
   currentVrm.expressionManager.setValue(name, val);
 }
 
-// --- Audio & Lip-Sync Engine ---
-function playAudioWithLipSync(base64Audio, mime = 'audio/wav') {
-  if (!audioContext) {
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-  }
-
-  const binary = atob(base64Audio);
-  const len = binary.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
-
-  audioContext.decodeAudioData(bytes.buffer, (buffer) => {
-    const source = audioContext.createBufferSource();
-    source.buffer = buffer;
-
-    analyser = audioContext.createAnalyser();
-    analyser.fftSize = 256;
-
-    source.connect(analyser);
-    analyser.connect(audioContext.destination);
-
-    // Raiden mulai bicara: fade-out halus animasi berjalan, lalu idle
-    fadeOutAllAnims();
-    mode = 'speech';
-
-    isSpeaking = true;
-    source.start(0);
-
-    source.onended = () => {
-      isSpeaking = false;
-      if (autoMode) {
-        mode = 'idle';
-        idleGap = 0; // 10 detik idle, lalu rotasi auto lanjut
-      }
-    };
-  }, (err) => console.warn('audio decode failed:', err));
+// Pilih ekspresi senyum bibir-rapat terbaik yang dimiliki model (nonaktif — model ini
+// semua ekspresi senyumnya ikut membuka mulut, jadi senyum dimatikan agar bibir rapat)
+let smileExpr = null;
+function pickSmileExpression() {
+  smileExpr = null;
 }
 
-// --- UI & Backend Integration ---
-const input = document.getElementById('chat-input');
-const sendBtn = document.getElementById('send-btn');
-const micBtn = document.getElementById('mic-btn');
-const subtitles = document.getElementById('subtitles');
-
-function showSubtitle(text, durationMs = 6000) {
-  subtitles.textContent = text;
-  subtitles.style.opacity = '1';
-  clearTimeout(subtitles._timer);
-  if (durationMs > 0) {
-    subtitles._timer = setTimeout(() => {
-      subtitles.style.opacity = '0';
-    }, durationMs);
-  }
-}
-
-async function sendTextMessage() {
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = '';
-  showSubtitle('...', 0);
-
-  try {
-    const res = await fetch('/api/chat/text', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text })
-    });
-    const data = await res.json();
-    if (data.reply) {
-      showSubtitle(data.reply, 8000);
-      if (data.audio) playAudioWithLipSync(data.audio, data.audio_mime || 'audio/wav');
-    } else if (data.detail) {
-      showSubtitle(`Error: ${data.detail}`, 5000);
-    }
-  } catch (err) {
-    showSubtitle(`Failed: ${err.message}`, 5000);
-  }
-}
-
-// Push to talk recording (converts to 16k WAV for backend)
-let mediaRecorder = null;
-let audioChunks = [];
-
-async function toggleRecording() {
-  if (mediaRecorder && mediaRecorder.state === 'recording') {
-    mediaRecorder.stop();
-    micBtn.classList.remove('recording');
-    return;
-  }
-
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    audioChunks = [];
-    mediaRecorder = new MediaRecorder(stream);
-
-    mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
-    mediaRecorder.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop());
-      showSubtitle('Processing speech...', 0);
-
-      const blob = new Blob(audioChunks, { type: 'audio/webm' });
-      const wavBlob = await convertToWav16k(blob);
-
-      try {
-        const res = await fetch('/api/chat/voice', {
-          method: 'POST',
-          body: wavBlob
-        });
-        const data = await res.json();
-        if (data.reply) {
-          showSubtitle(data.reply, 8000);
-          if (data.audio) playAudioWithLipSync(data.audio, data.audio_mime || 'audio/wav');
-        } else if (data.error) {
-          showSubtitle(`${data.error}`, 6000);
-        }
-      } catch (err) {
-        showSubtitle(`Voice Error: ${err.message}`, 5000);
-      }
-    };
-
-    mediaRecorder.start();
-    micBtn.classList.add('recording');
-    showSubtitle('Listening...', 0);
-  } catch (err) {
-    alert(`Microphone permission denied: ${err.message}`);
-  }
-}
-
-async function convertToWav16k(blob) {
-  const buf = await blob.arrayBuffer();
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const decoded = await ctx.decodeAudioData(buf);
-  ctx.close();
-
-  const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * 16000), 16000);
-  const src = off.createBufferSource();
-  src.buffer = decoded;
-  src.connect(off.destination);
-  src.start();
-  const rendered = await off.startRendering();
-  const samples = rendered.getChannelData(0);
-
-  const header = new ArrayBuffer(44);
-  const v = new DataView(header);
-  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  ws(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); ws(8, 'WAVE');
-  ws(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  ws(36, 'data'); v.setUint32(40, samples.length * 2, true);
-
-  const pcm = new Int16Array(samples.length);
-  for (let i = 0; i < samples.length; i++) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
-    pcm[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-  }
-  return new Blob([header, pcm], { type: 'audio/wav' });
-}
-
-// User model upload
-document.getElementById('file-vrm').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (file) {
-    const blobUrl = URL.createObjectURL(file);
-    loadVRM(blobUrl);
-  }
-});
-
-// Health check badges
-async function checkHealth() {
-  try {
-    const res = await fetch('/api/health');
-    const data = await res.json();
-    document.getElementById('b-openai').textContent = `LLM: ${data.openai ? 'OK' : 'off'}`;
-    document.getElementById('b-openai').className = `badge ${data.openai ? 'ok' : 'bad'}`;
-    document.getElementById('b-sovits').textContent = `Voice: ${data.sovits ? 'OK' : 'off'}`;
-    document.getElementById('b-sovits').className = `badge ${data.sovits ? 'ok' : 'bad'}`;
-  } catch {}
-}
-
-// Model & animation lists: auto-detect in client/models/ and client/animations/
+// The conversation controller owns playback and cancellation; the avatar follows its audio clock.
 async function initModels() {
   const select = document.getElementById('model-select');
   const animSelect = document.getElementById('anim-select');
   try {
-    const res = await fetch('/api/models');
-    const data = await res.json();
-
+    const response = await fetch('/api/models', { signal: AbortSignal.timeout(5000) });
+    if (!response.ok) throw new Error('Daftar model belum tersedia');
+    const data = await response.json();
     animationFiles = data.animations || [];
-    animSelect.innerHTML = '';
-    const noneOpt = document.createElement('option');
-    noneOpt.value = '';
-    noneOpt.textContent = 'Motion: auto';
-    animSelect.appendChild(noneOpt);
-    animationFiles.forEach((name) => {
-      const opt = document.createElement('option');
-      opt.value = name;
-      opt.textContent = name.replace('.vrma', '');
-      animSelect.appendChild(opt);
-    });
-    animSelect.value = '';
-    currentAnim = null;
-    autoMode = true;
-    mode = 'idle';
-    idleGap = 0;
-
-    if (!data.models.length) {
-      loadVRM(DEFAULT_VRM_FALLBACK);
-      return;
-    }
-    select.innerHTML = '';
-    data.models.forEach((name) => {
-      const opt = document.createElement('option');
-      opt.value = name;
-      opt.textContent = name;
-      select.appendChild(opt);
-    });
+    animSelect.replaceChildren(new Option('Gerakan alami', 'natural'), new Option('Rotasi animasi otomatis', 'auto'));
+    for (const name of animationFiles) animSelect.add(new Option(name.replace('.vrma', '').replaceAll('_', ' '), name));
+    autoMode = false;
+    select.replaceChildren();
+    for (const name of data.models) select.add(new Option(name.includes('raiden') ? 'Raiden' : 'Avatar ' + name.replace('.vrm', '').slice(-6), name));
     select.value = data.preferred;
-    loadVRM('/models/' + encodeURIComponent(data.preferred));
-  } catch {
-    loadVRM(DEFAULT_VRM_FALLBACK);
+    if (data.preferred) loadVRM('/models/' + encodeURIComponent(data.preferred));
+    else throw new Error('Belum ada file avatar di client/models');
+  } catch (error) {
+    document.getElementById('load-error').textContent = error.message;
+    document.getElementById('load-retry').hidden = false;
   }
 }
-
-// --- Start ---
-sendBtn.addEventListener('click', sendTextMessage);
-input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTextMessage(); });
-micBtn.addEventListener('click', toggleRecording);
-document.getElementById('model-select').addEventListener('change', (e) => {
-  loadVRM('/models/' + encodeURIComponent(e.target.value));
-});
-document.getElementById('anim-select').addEventListener('change', (e) => {
-  const v = e.target.value;
-  autoMode = !v;
-  idleGap = 0;
-  if (!v) {
-    mode = 'idle';
-    resetToRest();
-  } else {
-    mode = 'manual';
-    playVRMA(v, { once: true, onEnd: () => { mode = 'idle'; idleGap = 0; } });
-  }
-});
 
 initScene();
 initModels();
 animate();
-checkHealth();
-setInterval(checkHealth, 15000);
+initConversation({
+  audioStart({ ctx, analyser: node, source, buffer, visemes, style, gesture }) {
+    audioContext = ctx;
+    analyser = node;
+    audioBins = new Uint8Array(node.frequencyBinCount);
+    isSpeaking = true;
+    currentStyle = style;
+    visemeTrack = visemes || [];
+    visemeActive = visemeTrack.length > 0;
+    visemePer = visemeTrack.length ? buffer.duration / visemeTrack.length : 0.15;
+    playbackClock = { start: ctx.currentTime };
+    if (mixers.length) fadeOutAllAnims();
+    naturalMotion?.phrase(style, gesture);
+    mode = 'speech';
+  },
+  audioStop() { isSpeaking = false; visemeActive = false; playbackClock = null; mode = 'idle'; idleGap = 0; },
+  state(state) {
+    conversationState = state;
+    naturalMotion?.setState(state);
+    if (state !== 'idle' && state !== 'error') {
+      ++animationGeneration;
+      fadeOutAllAnims();
+      currentAnim = null;
+      idleGap = 0;
+    }
+  },
+  motionIntensity(value) { preferences.motionIntensity = value; naturalMotion?.setIntensity(value); },
+  previewMotion() {
+    if (!naturalMotion) return false;
+    ++animationGeneration;
+    fadeOutAllAnims();
+    currentAnim = null;
+    idleGap = 0;
+    naturalMotion.preview();
+    return true;
+  },
+  cancelMotionPreview() { naturalMotion?.cancelPreview(); },
+  quality(value) {
+    renderQuality = value;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, value === 'high' ? 2 : value === 'low' ? 1 : 1.5));
+    onWindowResize();
+  },
+  framing(value) { cameraFraming = value; fitAvatar(); },
+  reducedMotion(value) { reducedMotion = value; if (value) { fadeOutAllAnims(); currentAnim = null; } },
+});
+document.getElementById('file-vrm').addEventListener('change', event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 80 * 1024 * 1024 || !file.name.toLowerCase().endsWith('.vrm')) {
+    alert('Pilih file .vrm berukuran maksimal 80 MB.'); return;
+  }
+  loadVRM(URL.createObjectURL(file), true);
+});
+document.getElementById('upload-vrm').addEventListener('click', () => document.getElementById('file-vrm').click());
+document.getElementById('model-select').addEventListener('change', event => loadVRM('/models/' + encodeURIComponent(event.target.value)));
+document.getElementById('anim-select').addEventListener('change', event => {
+  const value = event.target.value;
+  autoMode = value === 'auto';
+  idleGap = 0;
+  mode = value === 'natural' || value === 'auto' ? 'idle' : 'manual';
+  if (mode === 'idle') { ++animationGeneration; fadeOutAllAnims(); currentAnim = null; }
+  else playVRMA(value, { once: true, onEnd: () => { mode = 'idle'; currentAnim = null; } });
+});
+document.getElementById('load-retry').addEventListener('click', initModels);
+
+window.__raidenAvatarMetrics = () => { const c = document.getElementById('canvas-container'), box = renderer.domElement.getBoundingClientRect(); return { viewport: [document.documentElement.clientWidth, document.documentElement.clientHeight], container: [c.clientWidth, c.clientHeight], canvasCss: [box.width, box.height], framing: cameraFraming, aspect: camera.aspect }; };

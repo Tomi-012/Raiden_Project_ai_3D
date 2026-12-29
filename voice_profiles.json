@@ -1,0 +1,32 @@
+{
+  "shogun": {
+    "label": "Raiden Shogun · Jepang",
+    "url": "http://127.0.0.1:9880",
+    "text_lang": "ja",
+    "prompt_lang": "ja",
+    "ref_audio_path": "character_files/raiden_jp_ref.wav",
+    "prompt_text": "この美しい風景も、そばに誰もいない以上、 私の不編を引き立たせるだけ。"
+  },
+  "makoto": {
+    "label": "Raiden Makoto · Jepang",
+    "text_lang": "ja",
+    "prompt_lang": "ja",
+    "ref_audio_path": "character_files/raiden_makoto_jp_ref.wav",
+    "prompt_text": "私は「夢想の一心」へと微かに意志を残しておいたの。",
+    "source": "https://huggingface.co/datasets/rAVEUK/genshin-voice/viewer/default/train?row=6512",
+    "style_references": {
+      "gentle": {
+        "ref_audio_path": "character_files/raiden_makoto_jp_gentle.wav",
+        "prompt_text": "あなたがその力をすべて発揮した瞬間、私が現れるようにね。"
+      },
+      "warm": {
+        "ref_audio_path": "character_files/raiden_makoto_jp_gentle.wav",
+        "prompt_text": "あなたがその力をすべて発揮した瞬間、私が現れるようにね。"
+      },
+      "curious": {
+        "ref_audio_path": "character_files/raiden_makoto_jp_gentle.wav",
+        "prompt_text": "あなたがその力をすべて発揮した瞬間、私が現れるようにね。"
+      }
+    }
+  }
+}

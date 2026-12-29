@@ -1,0 +1,32 @@
+[
+  {
+    "voice": "shogun",
+    "style": "neutral",
+    "seconds": 5.932,
+    "audio_seconds": 3.12,
+    "rms": 0.11573,
+    "finite": true,
+    "device": "cuda",
+    "half": true
+  },
+  {
+    "voice": "makoto",
+    "style": "gentle",
+    "seconds": 2.472,
+    "audio_seconds": 4.1,
+    "rms": 0.09478,
+    "finite": true,
+    "device": "cuda",
+    "half": true
+  },
+  {
+    "voice": "shogun",
+    "style": "neutral",
+    "seconds": 2.09,
+    "audio_seconds": 3.12,
+    "rms": 0.11572,
+    "finite": true,
+    "device": "cuda",
+    "half": true
+  }
+]

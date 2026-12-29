@@ -1,0 +1,604 @@
+{
+  "features": [
+    {
+      "feature_idx": 0,
+      "name": "audio",
+      "type": {
+        "_type": "Audio"
+      }
+    },
+    {
+      "feature_idx": 1,
+      "name": "transcription",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 2,
+      "name": "language",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 3,
+      "name": "speaker",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 4,
+      "name": "speaker_type",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 5,
+      "name": "type",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 6,
+      "name": "inGameFilename",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row_idx": 16866,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/16866/audio/audio.wav?Expires=1793675134&Signature=ppKpblC4m6DLa83jBI3dzlN9T1g6ZuZcErs7WN4HlNATIPebQ7yPs9Vv5AoBf4u4aj5mw2a7gk~A52l7F5xSZqS7Flz6ZC6C~oQyhKl1Dxf6MpManwGi5hoRYIeSnUlqfqoBE7QqoiBKSqrhQAWPoXrtEI4wOwz2sGehUqjl7VVifdnJA6YiVOxTG6ybRf28jFyoJTBPt3xPyQD~IQ--yrnW7WJmbtmcr7QTvIPUzVnvoAsg2pChCSnsUYf9yI8h7UsWQnMhsW7CTwZZRo-a4HHmpRF9hZT9SHjzdqRZtfmxkene1vNNgDzywCOYJQkNlUJzT9F-dSP68Z-5xBzaMA__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "응. 어느 정도는 알고 있었어. 어떤 집정관이라도 「그쪽」은 무시할 수 없는 존재였지",
+        "language": "Korean",
+        "speaker": "Makoto",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_npc\\vo_SGLQ103_4_makoto_10.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 14127,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/14127/audio/audio.wav?Expires=1793675134&Signature=cCT31Xl8LCBFUyA558nV2CAJo~gL9PZD-uY1ArzsjSlVc-Me~gox5OIylEqbXPER6Q5iMGDRapw-pzBRi3A7lQD1jpsmy2gP2Bmc1i-vUdMNJhUuUOd-dKkZ---XIL0zM0dTJnAxxL9lbsVI9QHZX28xkcc24NZRat2BY9RbrYOYTKd-qLTkd5aSqPZzlvyp-5S9XUWl9g832MGDV3U~2L~CHDu3DZG1-FrVY7qWs27BjyUYQMU8JwSeHKmV3G5SU~oDGHk1Ogm56jLL-shSWyRJurHURu2k9GBgq5KysNHOhpmA36Ml0v0dxzrSy9l41-9W~x5U1uch8DMySbIk~A__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "私は雷電眞。かつて責務を全うすることができぬまま散り、あなたたちに数多の厄介事を残してしまった前代の雷神。",
+        "language": "Japanese",
+        "speaker": "Makoto",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_npc\\vo_SGLQ103_4_makoto_02.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 6512,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/6512/audio/audio.wav?Expires=1793675134&Signature=B0n3pLdDG~gD5Sil1uA6h1KzmzASAKZpxRY8-1pOFrmQoBUYXmiAPOFeUMMIdIrIF1X3aX-tOKXByd72pSBM8fuj6FyxhQ1WISh79MFeATG9H07-~nWLwfCQGyYJGLoyqnaUkTvy8PpLzqfUUuZ9ts9AZPUkwCiflGgBWIKBFLpat6dDr4jEMFfb2fWCwrM13JS90-lTSKQwNH5UMK1bRGqOPSFq-g8KIQ0NIaxBC0S-EtSAezx7nENb0~a~aEcfgou-jmZMlW11j0BXCNttEK-bdOhl9WVjvXmORkmwWBU~kg6YKD~~3GJi3caX~wqajcAcPbpFDbQ2fn8Y6VLoRA__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "私は「夢想の一心」へと微かに意志を残しておいたの。あなたがその力をすべて発揮した瞬間、私が現れるようにね。",
+        "language": "Japanese",
+        "speaker": "Makoto",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_npc\\vo_SGLQ103_4_makoto_04.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 15850,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/15850/audio/audio.wav?Expires=1793675134&Signature=m1K66N3av6vDK0KCMfFu6pNPM9zjmn4htvKCe3Pkm~YM6pU6hqpj-IuLOpNcqYpGFdyKPlCp3I9X~LOeXIJigdJ1RC9JzuwD0n6-8gnB1EMepcL57s1DI~hzDjhZWLh~l~ss4Hvwa5Z9MuQFC3Sp4~7x5ziTHuTM6qdq0Klc2mAubEtXtO6JYk29nWosUjfv8THnpItpR8mLyg0UaEQkBHMJerS7Ly5HNLatDFJh0X4gECI3de1A-1-xiXMDjA4pFCaTwCu6GcuRWIGeUC41F9tkFnLdDN9tWcyyWE33r-X0Yc25aI7cjve63WSdXYoa3vBkgT0V~l8a51G09nQH0A__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "The philosophy of life that he shared with us just now, that was Makoto's view on reality. She always saw things that way.",
+        "language": "English(US)",
+        "speaker": "Raiden Shogun",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_raidenShogun\\vo_SGLQ101_6_raidenEi_07.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 24,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/24/audio/audio.wav?Expires=1793675134&Signature=iIg7LSJ5v7X~sBEGX81TfGyLMvjmSQdst9l5bKo~xu3qr2KikIdmyG9KUYiEI84VTOgPLDBRfiAI-PhyHle7DjpS0XsdSUz1rL9vOS6dN5Dl~D7J5lsxDkosgYagLqX402fRh3dBVI-a523YPvJvPVIIjK-TqQ2gAOhRDxRz5dRUVO96xLbqXS-Kt5u08zGAeplHOMtatewUR0yXyJDaRmRQkSZmpwN7XSwWSGF5UNldUbyM8VEVyTIYNZGlGQ-GnpBQcE0T9s3MHE5P-6Spn4kLWMeNMgLu0~C-NkFBY5ze-eM-VUwR~9k03v1x4AYtbWPoQGuGb2I0zpPziMa0vA__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "This is a place I once sealed off with my own hands... The entrance to Raiden Makoto's realm of consciousness.",
+        "language": "English(US)",
+        "speaker": "Raiden Shogun",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_raidenShogun\\vo_SGLQ102_4_raidenEi_03.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 13979,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/13979/audio/audio.wav?Expires=1793675134&Signature=QN6AaZwjENDynC1vLhQHooqAGJDEYGzfgZEyeRT8rE4LzBNiKwBaj1SZXszq8BCuJvz1~d3q7Ck33dQ3Z6n~3TJTw0Re-K08sXv-yCDAMIyoOwVThu6tuQ9CbxCgvyxKGjQMLea-huMsTsZL-uLD9xsyCvew6JOXouDfca5yJFBlsGIPaZDuMe~7r~akSh5HrVBCppzUwuKnKMCi~Qb2VNiGyc8xmzVQkzoEg19rvzzC~7sIuuyO~Ua8acPq-JfjP1rifrRtnVmrsbDL2xFJWqoKj5ha89sCV6GxmxwqgwKoHvxVtSajg8JCkXxRQv-GZkXaNcc7c4VqgMkOT8ejQA__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "So in the vast majority of cases, the one he made tea for was the former Electro Archon... who was also my sister. Raiden Makoto.",
+        "language": "English(US)",
+        "speaker": "Raiden Shogun",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_raidenShogun\\vo_SGLQ101_6_raidenEi_05.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 8594,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/8594/audio/audio.wav?Expires=1793675134&Signature=JFipDMpSYz6Lvfpdj1Pu9HP7j48EnH1zyBwOcI7dfANPcQ5Uxmu69h5raZkhkDwvO9F04W~df2Qt~NjeBChaIBR27mjlACbGOj8C1I5xUmTaNUZ8KbtEDrW4R8YiI-9gNUu2t4lrcYxdrhQ-rcWoH1ET1riHxoQZDTCGS7i3apKgnvbAIVTei1qzWZLA8-T-bU~82W6TYIZMgl~mMdWDTR0GQM2wop8Qm5zmNxj7zDi5BYbl~HydmOG2sjU-yf8EfrX7FAkS7K113NSoxjRrLWlf4rG4G6gUd9Kyr-iIQTESDkbOM5A2qnarrD5D1r-2lxlgco-JEpU~aAKBXnspDw__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "I've been reminded of many people, too. Kitsune Saiguu, Makoto, and all the other friends who I watched pass even further back.",
+        "language": "English(US)",
+        "speaker": "Raiden Shogun",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_raidenShogun\\vo_SGLQ101_7_raidenEi_08.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 5970,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/5970/audio/audio.wav?Expires=1793675134&Signature=CWjeYTk82Ub-RfO2TOOOkPFDCctv0211zQW82q1gMqKvcsqliBTFSbnDN2KnCNb1i3kxZfIicMP7VjI-rResedEIr0xpD-WIGMoVM1Ikp5aaPxlpFu5Lcitmg4tyNWcpMHeQxfAnMxWYTBFKEvGyCHYBnbEEJEsn9UpP80Cvrzbxnz0A~EGeMxgidqRjrZexDnMLppFareYWb5LJ9t4yjjTiNEYoSbZXOLUHjq-a8so9rKmmaj7kMr8jIypAevqhTVzocnycqOWP3kBuUIABdwPqbb8fhBN-eUcRQqSMZOgvgxsxI8OJkTcJHibyIqXpOrzzCaQLEGGaAhf0EZxj6w__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "The members of the Kanjou Commission were once friends with Makoto and the Kitsune Saiguu. Although mere mortals, those who managed to survived back then were special individuals indeed.",
+        "language": "English(US)",
+        "speaker": "Ei",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_EQ\\VO_raidenShogun\\vo_SCHJEQ002_7_raidenEi_04.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 11244,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/11244/audio/audio.wav?Expires=1793675134&Signature=JBjdp4ri4V1eamti8lpHJFUpQOyVwv-A~5iJJ3e446B5XgDM66tDasMavONiV10ZTNyeGn4v9eYHAbLPNEhsqpBL6tWgbUI7yvNVGars-xSAmEJyVUq8x5oQyhvtcm3d8W6xNB8LsTsGwJkA7rtEYaUrd88TJquYr-7hov0NEe3TwZZbJ1sfoRsfjwb779IaprF3~Sql0Ki9LHEkAdu5Cfoea-HDWlrEIecxk9xBFBsVFC1EryvBLi3L5RrkksowpzJNJh4vl5Q12WDnF7aCzYdcJ7DnaZHKOqaGjiAhlScWFfHqAVQQPInvtjF4q1NjjirMqJpUnh2yinwritDeXw__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "私の背負う意志は、決して壊れも、滅することもありません。",
+        "language": "Japanese",
+        "speaker": "",
+        "speaker_type": "",
+        "type": "DungeonReminder",
+        "inGameFilename": "VO_LQ\\VO_raidenShogun\\vo_SGLQ103_3_raidenEi_10.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 16796,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/16796/audio/audio.wav?Expires=1793675134&Signature=SZQKtXJK03VjPdqMztKzwngVPThBJfY8Ag4083PnzDt44ub0N5hCpNZwhCwrTJbLfonGmQb4q4cLtrhKKcvUEDyFOCaqNOr1meXzyDl8nGuufiGKJcFaUtx7J3dfb1Dkv5URtGHW1Zof1200Szm2jXkOcrollGgp3bo5c4IH1EpEsGDoGyOr2q8SV1z~GRA5vzL9CoRz~VRhwlBMk0lDAhKUn3DmT5Eg4jSe9FbPwv-UaXYuJp2JooZdWRJDS8pUZUCh33sh8TFVq-n1s2edz7cqzAb3m74PTcdQYrKa7IGMgDh2IM7EA3WG47O4hWe0mA4Wv~F4IknUGg~-049I5A__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "",
+        "language": "Korean",
+        "speaker": "",
+        "speaker_type": "",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_CS\\vo_SGLQ004_CS_kujouKamaji_modal_23.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 15839,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/15839/audio/audio.wav?Expires=1793675134&Signature=DXDCfN~R4oeEEcSvd6z5w8BZ1vpUSp~humV-9FqLQIo36gy5pV6Ul2sIgAyv4-nO8qu8TxqdVRwTmVrz9y87J4fNere-z0bfd2I2QAEI~n5nf-iKEqQs3jwcxjGKc~NW8~hZsDR~DL2XfiB9MwxZAMLDM1iXH-k~3Qmd79YPau82CQ2vxpt271LKleIdfsiclNEMUla6RGe4r053lbYu-e7h9ypvb-R7zN4sWDaF5ohHkY~Mlhh8nFRFInxKeN5JFxDKdwlpKpdE1OkWjns9mZyuuCEbE~mUfK~9O4mOYoIMR5Gh9WyZjbQK-z12QfZhmS88VmDGC8qUpQ5-2asYmw__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "",
+        "language": "English(US)",
+        "speaker": "",
+        "speaker_type": "",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_CS\\vo_SGLQ004_CS_kujouKamaji_modal_15.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 9615,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/9615/audio/audio.wav?Expires=1793675134&Signature=mglfxmF3tv5Rn8DblHnVkbyo4v-cyoodMeWd~tSmidJc6jO8pnzxAODIPgvgJwBGP9S1kJsr2vy5S1vmih5e1zzT67~9c7ZZ0fFKPRhY8jUUB-D2cxGe9SGcJBeXr9kvMpVHsFwVkrFgAbltcA57b6iFv-J50hzXVRhC5OM9y4Ic3mYU4Xi2w0v6xTfIyHeG0LT-p3pwtHd4y3O3xyw6BMaInZJ44YJ2XSChy6WMmLgZBpyLZQmup45akfR0q1D-VZaf62gFMFoLADXMxaeAupnvvyuismgRaRqbh6lZt6UtqDWU14AJIaVLONZ4nbqfVmQYbSpzTa8NqeAMojAYkw__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "",
+        "language": "English(US)",
+        "speaker": "",
+        "speaker_type": "",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_CS\\vo_SGLQ004_CS_raidenEi_modal_07.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 3895,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/3895/audio/audio.wav?Expires=1793675134&Signature=DSBdU9aJ7iwGzDbnQY~IYAfQiWTQKEZ-gYKkTP3QvL8mDQiSi1gomRosDmpI8O1L44fHcAtL4C-B8i4PnwGd43S7OFShWyEkjI98zUp118~nr2iWmZwtxP7wB7bOGvUDd1HfMvfYPsB5UKVz42QPQ7jabrlU1bhieBJjJ5rszhC4l3AqPYNCp9vBIyP-tYpmsKUO1igmLJ3X0MIyvI4mE3Tdp5bkNZyCl24sSFIJl6t7if4LeYwok2vEVc8x8kvpn-Fz6WXunZv4cTkS0FT85Br4HtHd67PWOxVuSFPpm5afdsFmuFsmPZAfRHOsvTREEIJkFGwpH-qx-frn2ehb8w__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "",
+        "language": "Japanese",
+        "speaker": "",
+        "speaker_type": "",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_CS\\vo_SGLQ004_CS_kujouKamaji_modal_34.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 7681,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/7681/audio/audio.wav?Expires=1793675134&Signature=ejri54RC8xecQN1pjRtmVuoFtRrKBhN7C86N915g-p18aN9onUrO6iWh456IMPMcY1WJNqe~EHKOLkTtHxT4U1U-a7iDCuHpP5gPlxCsd7cNWSeYPqaXs6viOc98nrVvSNoDu4~CIVDxGuI9xrRKgjXIZ5A8YLpA5aFKtL9MKkxju4ANCENaigLH4IAMNhLn5Rcku6vHsHeuazqtCXizYF4oZJz1HdZQC3NI9c9P6FHlcriRbnwT9aUfnccDNS2g6V2qtR~gHj4S2aYTWIlukvDGag471jutJz~X5rpqUSFw0xjn7h9W4VypZrfA-KsCyvRlysjFO6Je1fB6WQt29w__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "",
+        "language": "English(US)",
+        "speaker": "",
+        "speaker_type": "",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_CS\\vo_SGLQ004_CS_raidenEi_modal_01.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 2636,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/2636/audio/audio.wav?Expires=1793675134&Signature=XatgbOz3wd6bFY80UvblrWjXBXRO~QrMnff6JJkbRiPY7nzYCuRAYLIVMie2sXxRDrcosjbx2xOHCIpgv6YOQxoB9TwC8wDIbM8DEO6JezgC3qBaGtDkc5oZpwXCBXTtb2DggphJurx8abWwUJrKsSry-nUBfTYj5mb9qhBOYF36GmNh9LxL1mHgCo9AkZqMm24LdneHWJzflffzbIY~5pawQMUbESG5rWNmedXhg2LndWoQsGK-CU5rPJ89RXiKNmM01v8K3G1CjCkNSJNTn0fmfmGns8gR16cDD4mUgajSjDB1AvOMdPMW~Y5OIZe~q1~-oFDeKAITMd-CQgYYeQ__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "「영원」의 형태에 대한 내 고민이 끝나기 전까지, 쇼군의 일부 기능을 금지시키는 게 인형의 규칙을 수정하는 것보다 더 효과적이라고 생각했을 뿐이야",
+        "language": "Korean",
+        "speaker": "Ei",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_raidenShogun\\vo_SGLQ001_5_raidenEi_09.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 1423,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/1423/audio/audio.wav?Expires=1793675134&Signature=O9GrqUyFZukPwXVXJMGx7ndHf0CowSINXBiCCT~CoIVYC4gzFPWlJM4eDTXkxvFNVELetQVmN9S4GWm~WQqs7fnPqRFQLreA6u7XsWcHmYqy4AbUlSitWO-GinV4WPzGMf18lsXPVwsXRxfIck-H5GBrs50kjvSm2S8T32jWntFS2YAvVrw2YxbbU09wMbj57XEmlUwUgPLB4J4XXUFzn0qWl9w7pnwHzAZxiLIPuD3J9O2d3Kl1abEuYwe56f4xC~2YrQgA~ce2xQ-duMWbfNrVccqjaSWD647-Au7ztqF07BOTWOOeQplRoHhuU1XnQSJBUiK1mW95LCXfzMbayw__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "하지만 그렇다고 해서 지금의 이나즈마가 이나즈마가 아닌 건 절대 아니잖아",
+        "language": "Korean",
+        "speaker": "Ei",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_raidenShogun\\vo_SGLQ003_2_raidenEi_19.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 5225,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/5225/audio/audio.wav?Expires=1793675134&Signature=PQDhYD9nLqffR4zyoox22AZLwD6IjnUJSHXsph~T7O1HPAu6aPgMNv1Zv5E0owTl7AMBcVsXWmux9Cp8N86xaGNXxUcdNCXaWidOzbNyFwCc7VoQ3m0En7jTjIEC6nwGduq6iUdIutrwNZyJNwGehKa1M3yCd1vssHR8xxkQyFlaq0mdKz4CbDr9xz9uKoKMMQATpOt~Z17XrKXJcg1jvwlPa6i8aTsSJMequnvCA0izLEFHi2-ds2V3HjsL4BL3PrjA-~2GLKiY3ll1dDl1pPw93~CcG1En1X~g49ZFZml3TM61i4PFX9b9DRQD9zthjV31RxfP8l3XItPu5NseZA__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "에이, 왜 그래? 빨리 따라와",
+        "language": "Korean",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ102_3_paimon_11.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 5421,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/5421/audio/audio.wav?Expires=1793675134&Signature=Zj30A-Far~-ZkaIXaWagMhcc6Z4Z~og6PyJ4I9ZDk7AGH02T2SbCgSRw4lAPsgc4FZGnKIclhFSpe0OrJ3TasjYWrPnbdJnZ1RtKvt5IX6hfIXmzEbcf1yRnIYaRgP5Yxmet~Ny2vn0gQrE9L7WjbmvDMi8sg2y~isdjzLtl3c8d6Pw8t3wVs3DL3KMF~MtL7WKDHt2oW22r7qV4EFzSzv7tsFKSyap6iMTn3ZDeqE1kCXURv0~XGPduhGKnwrnfMw44doAFq6EZgNfqsa2BSa5kax2IflI8IHFse3rcxx8AQYhJ8p3JZxAXfKVrP5p8cqIZVLTb-tzIQMGRQwbklg__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "재밌었다면 다음에도 같이 놀자!",
+        "language": "Korean",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ004_5_paimon_04.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 3222,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/3222/audio/audio.wav?Expires=1793675134&Signature=o1KHUZ~AoIwchNJLvyuNahcKrhAANqU7UdSKlKcCgDqd47umlcXPnnkoEhE7UnQ9lGuT3Wpc5g1Wv98jd1G~53WmBja5n1bzmo78CpwfQvnSV9zEUXt~aips0z5wykXwd-R7PxfywyZjxPiOQ5Qbw9Ok4k8NxbFXSsNX0LIulVhEhSi~04gvH~wg5dxwdkSrOcKk8rXvXm765YAVFa48G4xDSndTE~Bhh6AWNUMIvDGx2AFCiU6Enj~FjxaGUNYTIG36W1g7N5EOYKyQGQzQl2OCpeh9x4Qfn-EW0CdHi~nR6MGJVRSKmEhp6tVmVQ7yHv2tb2UCV9w~tUza8q365w__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "おまえのために写真を残すんだ。具体的な操作はオイラたちに任せろ。おまえはそこに立って、ポーズをとるだけでいいぞ。",
+        "language": "Japanese",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ003_1_paimon_01.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 2216,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/2216/audio/audio.wav?Expires=1793675134&Signature=J-RxUgVyU5A16OlQ5RbKg15k7rZwfNsM9EFRhpoMF8qFZQ~JjveUq8oGcHCAMC~5Nj0uILTvDTMu994Y6gWhimR6M8b2TLN0RbIgPZaPbZJfcdwKl8jz4ZHkSe5mqlOa491fUYCYHweSxU09HXoKr4t7vVr5ZKOQVWgmAwX2k133F0CfsBDq0YwGmTmAF2m1NbuIVQIn0RTdbddjv1T28q7OPQ2MB4vwMbY~wPGK4WOA~AEb5xrO9So3J3s2OBLmg-KhzP6lkh3xkSSak80kOauwvbsufTxpkF45mK9Bo3Nf4-TzNnhVj~-p-3Dw~lJ6VDCd3OB2dSyWWfbDxY9JVA__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "Look! Look, over there!",
+        "language": "English(US)",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ102_5_paimon_03.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 4034,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/4034/audio/audio.wav?Expires=1793675134&Signature=vsgqnDTlJRD~Zt4XK7RwsJa0vVNMGpKPNlv5xerOmqPcmDUm9qZ3uWTbu68ZxLCrBfV1PFEEM2TsaOJdmSPuc52~jmj1Ukt80d1MnKmmi24A8yEo5FmPA1WpjUCVB9~5M1QvFfY2kDt1hL0xepfqZK~nPptdlrX10O-ajZcrsiOlR6XbvXdXNF3s9JC~XRFhayOHg8AZs5pojmWnMIrrY12OTMg0U0Ui8-Q~WZ~sRK2UOelpVyo6lBrBOesF6SUWLxPlBDsQt-65R9IQdUWgX25V4tLc7KiWZd4g610CE3q77uUXL2QijBOu2V5vb4eEUJEL7fVUocwMhyVeOq8rGw__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "なあ、どうする？一旦ここを離れて、騒ぎが収まった頃にこっそり戻ってくるか？",
+        "language": "Japanese",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ002_2_paimon_02.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 3914,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/3914/audio/audio.wav?Expires=1793675134&Signature=oyROr3RTXYop3F69wqqg8P9H49QxTD7Mz3PdfyOwDWHBdON3aCzJFdVHKs0cj40x1DoI295j1dWJnB4yp-lZG8vnJw1LG58ADo2i-J9n1vZYyODHfv8z1~4AYzHL67Kpb~w4lh9H8hcfu914jfNrR8DCSvY6ZqeY0N1BOzIJ9K-Xr7ldsRIAeblq7NLZU1DXTTO89m-EJIw6y9TFGzRh0FiSM2egNYyKGXKYnTrQy6sheJr8ijCuwZWBpqNlk28YHT017veDYdbxXOx~0cG-WR5Fx18En08F8NTm1fG~BLieq37K~DNxqy7HhKppzYlqkOxlLTJLgcxG7rR7vfa5mQ__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "아! 미코가 있었지!",
+        "language": "Korean",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ102_8_paimon_11.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 3715,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/3715/audio/audio.wav?Expires=1793675134&Signature=iK77HRmsX--okEG3umTp0xYRuEiA1FFtiUBq2s1fAmew93i5h1j0LWl0d5b1XmFDKuV2MwjmKamyGkUQLKX9Z8PS0VT3ozsrqci47MeIkRy5xkCIdwu65b6zGRWaO87wpCCdx1Se9HFlnMKmR9Qe1lwwDXlPcbGOt-LtVvursrtfQjWH7g66y94PcBP5soYhFXqKHFFlEqAeAoH-lYzC6zWuTjjx5pe3ojyL1rSNUms6QF-ubeAwDeQaxzpOdKXblI7KxIHIIEaZ6mRVPJ8LRadzJa8GbphvhXyYYkmlf63zxLqRe7AGs2Pz9~DWoUGSg0CXj-vqtkjFefGR~wtTwg__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "その、今から何をするのですか？",
+        "language": "Japanese",
+        "speaker": "Ei",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_raidenShogun\\vo_SGLQ003_1_raidenEi_01.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 3692,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/3692/audio/audio.wav?Expires=1793675134&Signature=DihDL0RxKQjaSXevoVsxZCRZSfgR50UTgs1HFivwPCJ1HOR-qPPL08eXEqXyckAnHiu19JeBD9Udwz86i9-F133rgrF5IDsKEUp-Tu0xSd~KPLWIjgRDM04lASRquZrWQY0rsoYX6~NqjjdbKYD-HcGDk8Yc19RM41E9Yer0TGFJazYme8znfJPom2Yr-bYD69GDjYIInuSwKYjHsFrqV97AzjUsVUoqa-BLI9mypl5YOg9tkyG7CrBdvzTZDTw8mDTSJ2A0dUDaOykSemOdPvR6ZIplPYVVCkW9jGSxF5ukERLoDV72TcOhRf2Yhrq7ps9Og62W69U4AiyGYJscbg__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "あなたたちは見ていてください、ここは私が解決します。",
+        "language": "Japanese",
+        "speaker": "Ei",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_raidenShogun\\vo_SGLQ004_2_raidenEi_03.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 3643,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/3643/audio/audio.wav?Expires=1793675134&Signature=bvY~lZRSSsgM83o3KgNFG7RjuQNOAK6LvTEV4FKiw161ENUg~IsYm~SDN0n2SbM03Q3crCpWQAHg-RyM4Dyv5lnIopI33mPTrs8cQfuNwjGz-yH1i2fPyFYcH~3k8AlpeefwGBz2s~0nqvCc53U8HTrYnFeIMux91mf0BGhQjsTeuAsVKdAFQ-dE6NheWTY8C-FPfRYI2rOhTMfTW21wgC45oxKH9~8PLbvD0AEQtA09shZMUrNxysRCr7okfZ4ytXVZiI5ZT8SOlTtwmfbqjO7I--GcCM9GOsi7N0TLtKVVB02mH3BV7PVMQ6~PN343Kky~YLf8wi-318mbK8dTIA__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "わからない。でも試してみる価値はあると思うぞ。出てきてくれるかは、将軍の気分次第だけど…",
+        "language": "Japanese",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ001_1_paimon_07.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 1801,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/1801/audio/audio.wav?Expires=1793675134&Signature=elG3Nd3O~zYAWJsbZR4WwyLuUtkP9BkGaJq~KMkfkdwimDg3oAVO0zFLpcW7CBsLv2V9WkF6IQfpkz8tVrfugVn3Bvb7UrVPQ944ZlDg-d3J-8NeNaYwxC-7q4aK6YRX1uFL0w8TqGP3yWFxA7VzFaY244mWMTroKhHBdSSqADwtZV2NeyWf2MsL9vCluzlueBXkG1QrhI7EJ6E9Xs9QtdX6nRh0dT4BhLJIgH53W7AQNdC4tY17ZJyg8eQj8aMxjTxnOP2x1JAegcpahOsJlP-yT~VlWvUXEJTGRfgma7qum4vF8fn5CngKShx8zPksnpCMB9Wyr6bwMiZYKrftcg__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "그러니 지금 상황이 절망적이어도, 전 아름다운 것들을 많이 겪었으니 미련 없습니다",
+        "language": "Korean",
+        "speaker": "Furuyama",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_npc\\vo_SGLQ101_5_furuyama_16.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 3615,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/3615/audio/audio.wav?Expires=1793675134&Signature=KfimtUv1ivENd2ZossqwGwalF7L6b09ErkZTDYOHVfPquBOeib5o947Bi6ZGzIWhgsi7JWC5~AA-aGhdgxub6ABuZrWQOOt2Lel3UA3wX0RtfvE9A7uNaRqdMoTSuHzcLtfq0R1fWw2EkAZLxRHyYzkkI1tfH1JhrUYQsz8fwtXQOnNSyuCnhM757py7FacRM4oTUEtFoCjO2OWwE4eoKmGCS0pRid9amIEkwhzWCd3Ty2GTHfPJPTihuxUYecL0ErQLms8hdn5uFbD2RP1tKjePy~9OgRFFoflvNk-GsuSCZA-aCEG~k9AaZEqau8U0yB8Dpcv~bMLqVRDWt6Mjng__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "사실 그 「이상한」 부분이 저희 가게의 특색이랍니다",
+        "language": "Korean",
+        "speaker": "Tomoki",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_npc\\vo_SGLQ002_5_tomoki_03.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 463,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/463/audio/audio.wav?Expires=1793675134&Signature=qLEzbb5Sogf0omxFH34YyFfD4cyNA01oYFZna8NzYDyAWbHA6Kub1waHtxAxbHJmF4XhLLZlOvzi9iwbOCOaHjQ-Yef-hKSeuBws2M-GWFnVOZUtS4NYKs3q-W~nUvrgCXkz70K5g2UBfuDNJfnC~gKSluW4yV3JloFDZ2mCbKie4un3K8VlRJsOz4M7AFxV0thLxoG8xzpETRDudVGS5D2V477jKVSheMgTjwoYTI43BLc31DB89lpmzOyVcDjxZvAYaYHSBxUNJiszXG4GpffGe5IPDMeJ3pW~0hMMhPZSSEShcj1eVuw-WviQeAmUt9FHeQPsY6QmoyT88QrGbw__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "そうだな、天領奉行のことも解決したし、城内の人も健康な将軍の姿が見れた、これで悪い噂とかも自然に消えるはずだ。",
+        "language": "Japanese",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ004_5_paimon_03.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 2854,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/2854/audio/audio.wav?Expires=1793675134&Signature=v-4flJl0T0h36uoCIERowP0edDOwfL~drAUpQWCFM~A5vPdhwDjwRAFqLfhbjFK9WX3vDQTK33r0~iGz51EcVm5f8TfmeNSz5Tjqt7MbNl4fMekgqt1PCv4y-TI5sqIfkDeEXb2w-Y2TXkXWkxXRyfAn-fF0HVyubU5MU0NBmlmCwTaAr7hR~uuHH0eYMNUAyrGKzMh2kP9vwT~LQ6OR5VRyAm7qcT1w4a3DNmYCzqWnJIMp-XDKJxH97ua~iBXCxycVJR7CzSU9tGNvaoO-w4Ytk98E3zbOStcgLbVF4mLBh66QrEWITgQ5ZukH1PDLLqf7N8~6s30A-Yed5SC0mg__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "잠깐, 우리라고! 왜 또 그런 적대적인 표정이야!",
+        "language": "Korean",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ001_4_paimon_02.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 4668,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/4668/audio/audio.wav?Expires=1793675134&Signature=VqvdLeVjscTb-kc9LVGgdhacX2QBBLV6H3u2DzTBrLa1PYk7ZEbZsJWZrH6gwDUT5f1DSbEblkCbegT4Mb2JcyEhBT0XvtHW2TrTbVkbmrdnWphMwzGUfwdgln3bnNdQgA91kiej1OP70Bl-KuOFS9tLV7c0emI-Fk1VJ7qiW5jSHcBZfi10yhCYKVvKhu51ABRhS~81kYCjPDgvEw2vA1XUnbHl1i~E03VMLvT6SLlXeXhPXElDOnIhGBJ~hPQFkSffyPKMaHMafTYIPm5~h3QuHfN1YQqyYxFd1h0qQ47MMOMgBBf7Y77f0y1e~IwoLAbnboQsmRjJzFsowd3fgQ__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "마물은 우리가 상대할게!",
+        "language": "Korean",
+        "speaker": "Paimon",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_paimon\\vo_SGLQ102_2_paimon_03.wem"
+      },
+      "truncated_cells": []
+    }
+  ],
+  "num_rows_total": 16527,
+  "num_rows_per_page": 100,
+  "partial": true
+}

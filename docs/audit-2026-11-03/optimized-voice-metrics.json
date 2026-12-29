@@ -1,0 +1,18 @@
+[
+  {
+    "voice": "shogun",
+    "style": "neutral",
+    "elapsed_seconds": 4.205,
+    "audio_seconds": 4.48,
+    "device": "cpu",
+    "threads": 6
+  },
+  {
+    "voice": "makoto",
+    "style": "gentle",
+    "elapsed_seconds": 3.6,
+    "audio_seconds": 3.92,
+    "device": "cpu",
+    "threads": 6
+  }
+]

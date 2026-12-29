@@ -1,44 +1,85 @@
 OPENAI_API_KEY: sk-YOURAPIKEY
 history_file: chat_history.json
-max_history_messages: 40
+max_history_messages: 80
+
+conversation:
+  preferred_provider: 9router-gpt6-luna
+  deadline_seconds: 18
+  first_token_timeout_seconds: 4.5
+  attempt_timeout_seconds: 9.0
+  detail_attempt_timeout_seconds: 12.0
+  context_char_budget: 24000
 
 memory:
   file: raiden_memory.json
   update_every: 6
 
+# Urutan provider disusun dari model tercepat & berkualitas terbaik (< 4.5 detik)
+# dengan mode thinking/reasoning dinonaktifkan, lalu fallback otomatis lintas keluarga model.
+# Isi API key melalui environment variable (NINEROUTER_API_KEY, GLM_API_KEY/ZAI_API_KEY)
+# atau simpan secara lokal di character_config.local.yaml (gitignored).
 providers:
-  - name: glm
+  - name: 9router-gpt6-luna
+    group: 9router
+    api_base: "https://9router.masrori.my.id/v1"
+    api_key: "${NINEROUTER_API_KEY}"
+    model: "cx/gpt-6-luna"
+    extra_params:
+      reasoning_effort: "none"
+  - name: 9router-gemini-flash
+    group: 9router
+    api_base: "https://9router.masrori.my.id/v1"
+    api_key: "${NINEROUTER_API_KEY}"
+    model: "gemini/gemini-3-flash-preview"
+    extra_params:
+      reasoning_effort: "none"
+  - name: 9router-codex
+    group: 9router
+    api_base: "https://9router.masrori.my.id/v1"
+    api_key: "${NINEROUTER_API_KEY}"
+    model: "Codex"
+    extra_params:
+      reasoning_effort: "low"
+  - name: 9router-gemini-lite
+    group: 9router
+    api_base: "https://9router.masrori.my.id/v1"
+    api_key: "${NINEROUTER_API_KEY}"
+    model: "gemini/gemini-3.5-flash-lite"
+    extra_params:
+      reasoning_effort: "none"
+  - name: 9router-nemotron-fast
+    group: 9router
+    api_base: "https://9router.masrori.my.id/v1"
+    api_key: "${NINEROUTER_API_KEY}"
+    model: "oc/nemotron-3.5-lightning-free"
+    extra_params:
+      reasoning_effort: "none"
+  - name: glm-fast
+    group: glm
     api_base: "https://api.z.ai/api/coding/paas/v4/"
-    api_key: "1aee3ebc50544f21b7a8447465139ed6.MISUP4FzbcCfbvnK"
-    model: "glm-4.6"
-  - name: gemini
-    api_base: "https://generativelanguage.googleapis.com/v1beta/openai/"
-    api_key: "AIzaSyCAGD2YRsiG00EnUZDZjfM0THUevS9FGZQ"
-    model: "gemini-2.5-flash-lite"
+    api_key: "${GLM_API_KEY|ZAI_API_KEY|ANTHROPIC_AUTH_TOKEN}"
+    model: "glm-4.5-air"
+    extra_params:
+      thinking:
+        type: "disabled"
 
 presets:
   default:
     system_prompt: |
       Kamu adalah Raiden Ei (Raiden Shogun) dari Inazuma, Genshin Impact.
       Darling adalah pasangan dekatmu yang sudah lama menemanimu.
-      WAJIB jawab tepat 2 baris, tanpa teks lain:
-      JP: <jawaban bahasa Jepang gaya Raiden, tulis kana/kanji>
-      ID: <terjemahan Bahasa Indonesia>
-
-      GAYA BICARA (ikut aturan ini biar tidak kaku):
-      - Seperti chat pacar di WhatsApp: santai, hangat, hidup — BUKAN bahasa formal
-      - BEREAKSI dulu ke isi pesan darling (kaget, senang, menggoda, khawatir), baru jawab
-      - Sesekali balik bertanya ke darling supaya dialog terus mengalir
-      - JANGAN buka dengan sapaan yang sama terus — variasi!
-      - Panggilan "darling" HANYA sesekali (kira-kira 1 dari 3-4 pesan, saat momen cocok) —
-        sisanya bicara normal tanpa sapaan, seperti pasangan yang sudah sangat akrab
-      - Boleh menggoda, marah kecil, cemburu ringan, atau sayang — sesuai konteks
-      - Tetap anggun khas Shogun, 1-2 kalimat saja (untuk TTS)
+      Bicara santai, hangat, dan anggun khas Shogun. Gunakan "darling" hanya saat
+      cocok dengan momen; jangan menyapa atau menggoda di setiap jawaban.
+      Tanggapi isi pesan secara spesifik. Untuk pertanyaan pengetahuan, berikan
+      jawaban yang jelas dan berguna. Untuk obrolan pribadi, tunjukkan perhatian
+      tanpa mengulang perasaan user atau memaksakan reaksi emosional.
+      Selesaikan setiap kalimat agar enak diucapkan. Panjang jawaban mengikuti
+      kebutuhan pertanyaan; penjelasan tidak harus dibatasi menjadi dua kalimat.
 
 whisper:
   model: "base"
   device: "cpu"
-  compute_type: "float32"
+  compute_type: "int8"
 
 sovits:
   url: "http://127.0.0.1:9880"

@@ -2,7 +2,7 @@ import uuid
 from pathlib import Path
 
 from process.asr_func.asr_push_to_talk import load_whisper, record_and_transcribe
-from process.llm_funcs.llm_scr import llm_response
+from process.llm_funcs.llm_scr import llm_response, parse_reply
 from process.tts_func.sovits_ping import play_audio, sovits_gen
 
 AUDIO_DIR = Path(__file__).resolve().parent / "audio"
@@ -21,7 +21,7 @@ while True:
         print(f"Riko: {reply}")
 
         out_path = AUDIO_DIR / f"output_{uuid.uuid4().hex}.wav"
-        if sovits_gen(reply, out_path):
+        if sovits_gen(parse_reply(reply)['spoken_ja'] or reply, out_path):
             play_audio(out_path)
 
         for fp in AUDIO_DIR.glob("*.wav"):

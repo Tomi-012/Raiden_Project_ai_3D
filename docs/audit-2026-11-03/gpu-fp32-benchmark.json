@@ -1,0 +1,32 @@
+[
+  {
+    "voice": "shogun",
+    "text": "今日はどうだった？ゆっくり話してね。",
+    "seconds": 4.962,
+    "audio_seconds": 3.12,
+    "rms": 0.11474,
+    "device": "cuda",
+    "half": false,
+    "file": "shogun-gpu-fp32.wav"
+  },
+  {
+    "voice": "shogun",
+    "text": "ゆっくり話してね。",
+    "seconds": 1.488,
+    "audio_seconds": 3.52,
+    "rms": 0.11062,
+    "device": "cuda",
+    "half": false,
+    "file": "shogun-gpu-fp32-phrase.wav"
+  },
+  {
+    "voice": "makoto",
+    "text": "今日はどうだった？ゆっくり話してね。",
+    "seconds": 1.628,
+    "audio_seconds": 4.06,
+    "rms": 0.08686,
+    "device": "cuda",
+    "half": false,
+    "file": "makoto-gpu-fp32.wav"
+  }
+]

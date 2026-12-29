@@ -1,5 +1,6 @@
 """Self-check for the Riko pipeline. Run: python server/test_pipeline.py"""
 import sys
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,7 +23,7 @@ def test_api_key_guard():
     try:
         llm_scr.llm_response("hi")
     except RuntimeError as e:
-        assert "OPENAI_API_KEY" in str(e)
+        assert "Provider" in str(e)
         print("ok: placeholder api key raises clear RuntimeError")
         return
     raise AssertionError("expected RuntimeError for placeholder key")
@@ -54,13 +55,14 @@ def test_tts_url():
 
 
 def test_sovits_down_is_clean():
-    try:
-        sovits_ping.sovits_bytes("x", timeout=1)
-        print("ok: sovits reachable (live TTS answered)")
-    except FileNotFoundError:
-        raise
-    except Exception as e:
-        print(f"ok: sovits down handled cleanly ({type(e).__name__})")
+    import requests
+    with patch.object(sovits_ping.requests, 'post', side_effect=requests.ConnectionError('offline fixture')):
+        try:
+            sovits_ping.sovits_bytes('test', timeout=1)
+        except requests.ConnectionError:
+            print('ok: simulated voice outage propagates cleanly (not a live readiness test)')
+            return
+    raise AssertionError('expected simulated voice outage')
 
 
 if __name__ == "__main__":

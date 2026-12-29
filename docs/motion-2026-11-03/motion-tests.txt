@@ -1,0 +1,12 @@
+{"maxFootDriftMm":5.019559591980755e-13,"maxForearmRadians":1.296847856797479}
+PASS feet stay planted while the torso shifts and gestures
+PASS layers restore the exact underlying animation pose without accumulating
+PASS fully weighted manual clips retain their authored transforms
+PASS reduced motion keeps breathing subtle and suppresses hand gestures
+PASS optional fingers, toes and eyes are safe to omit
+PASS scaled and rotated avatars maintain contact
+PASS conversation transitions do not snap the arms
+PASS preview starts and cancels without altering conversation state
+PASS interruption lets the gesture settle within a second
+PASS low frame rate keeps the same posture and timing
+{"tests":10,"failed":0,"elapsedMs":291}

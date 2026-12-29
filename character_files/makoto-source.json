@@ -1,0 +1,26 @@
+{
+  "character": "Raiden Makoto",
+  "language": "Japanese",
+  "original_file": "vo_SGLQ103_4_makoto_04.wem",
+  "dataset_row": 6512,
+  "dataset": "rAVEUK/genshin-voice",
+  "source": "https://huggingface.co/datasets/rAVEUK/genshin-voice/viewer/default/train?row=6512",
+  "cross_reference": "https://genshin-impact.fandom.com/wiki/Radiant_Sakura",
+  "verification": "Dataset speaker=Makoto, language=Japanese; original quest file explicitly named makoto; Whisper confirmed Japanese utterance and first/second phrase boundaries. Proper nouns use dataset transcript. No pitch conversion or relabelled Ei voice.",
+  "clips": [
+    {
+      "file": "raiden_makoto_jp_ref.wav",
+      "start": 0,
+      "end": 5.05,
+      "transcript": "私は「夢想の一心」へと微かに意志を残しておいたの。",
+      "sha256": "f9ce7814e7bff05f7e0b09295d5e895abadef621545e821b2e89d47ead9e87d1"
+    },
+    {
+      "file": "raiden_makoto_jp_gentle.wav",
+      "start": 5.35,
+      "end": 10.85,
+      "transcript": "あなたがその力をすべて発揮した瞬間、私が現れるようにね。",
+      "sha256": "b20a23831e8594babe4df13cb7ec5d19cecc21a7d9071e4c69902fd11dd3a1ef"
+    }
+  ]
+}

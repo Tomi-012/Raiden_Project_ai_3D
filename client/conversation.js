@@ -1,0 +1,370 @@
+const SETTINGS_KEY = 'raiden.settings';
+export function loadSettings() {
+  try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; }
+}
+
+export function initConversation(avatar) {
+  const $ = id => document.getElementById(id);
+  const settings = { voice: 'shogun', persona: 'shogun', speed: 1, sound: true, continuous: false, quality: 'balanced', ...loadSettings() };
+  const clientId = crypto.randomUUID();
+  let epoch = 0, activeTurn = null, controller = null, state = 'idle';
+  let ctx = null, source = null, sourceDone = null, audioQueue = [], pumping = false, networkDone = true;
+  let recording = null, micStream = null, micContext = null, recordTimer = null, vadFrame = null;
+  let recordingCancelled = false, listeningRequested = false, voiceController = null;
+  let lastText = '', continuousTimer = null, finalReply = null;
+  let playbackCount = 0, speechStartedAt = 0;
+  let motionPreviewTimer = null;
+  const captions = { jp: '', id: '' };
+  const labels = { idle: 'Siap mengobrol', listening: 'Mendengarkan…', transcribing: 'Mengenali ucapan…', thinking: 'Raiden sedang merespons…', synthesizing: 'Menyiapkan suara…', speaking: 'Raiden sedang bicara', error: 'Belum berhasil. Kamu bisa mencoba lagi.' };
+
+  function save() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {} }
+  function setState(value) {
+    state = value;
+    $('conversation-status').textContent = labels[value] || value;
+    $('stop-btn').hidden = value === 'idle' || value === 'error';
+    avatar.state(value);
+  }
+  function notice(message, retry = true) {
+    $('notice-text').textContent = message;
+    $('retry-btn').hidden = !retry;
+    $('notice').hidden = false;
+  }
+  function showCaptions(jp, id = '') {
+    captions.jp = jp; captions.id = id;
+    $('subtitles').textContent = jp;
+    $('subtitle-id').textContent = id;
+    $('caption').hidden = !jp && !id;
+  }
+  async function request(url, options = {}) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(15000), ...options });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(typeof data.detail === 'string' ? data.detail : `Permintaan belum berhasil (${response.status}).`);
+    }
+    return response.json();
+  }
+  function audioContext() {
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+  async function unlock() { const context = audioContext(); if (context.state === 'suspended') await context.resume(); }
+  function stopPlayback() {
+    audioQueue = [];
+    if (source) { source.onended = null; try { source.stop(); } catch {} source.disconnect(); source = null; }
+    sourceDone?.(); sourceDone = null;
+    avatar.audioStop();
+  }
+  function stopRecording(cancelled = true) {
+    recordingCancelled = cancelled;
+    listeningRequested = false;
+    clearTimeout(recordTimer); cancelAnimationFrame(vadFrame);
+    if (recording?.state === 'recording') recording.stop();
+    micStream?.getTracks().forEach(track => track.stop()); micStream = null;
+    if (micContext) { micContext.close().catch(() => {}); micContext = null; }
+    $('mic-btn').classList.remove('recording');
+    $('mic-btn').setAttribute('aria-pressed', 'false');
+    $('mic-btn').setAttribute('aria-label', 'Mulai bicara');
+  }
+  function interrupt() {
+    ++epoch;
+    clearTimeout(motionPreviewTimer);
+    avatar.cancelMotionPreview?.();
+    clearTimeout(continuousTimer);
+    controller?.abort(); controller = null;
+    voiceController?.abort(); voiceController = null;
+    if (activeTurn) fetch(`/api/turns/${activeTurn}/cancel`, { method: 'POST', keepalive: true }).catch(() => {});
+    activeTurn = null;
+    stopPlayback(); stopRecording(true);
+    networkDone = true;
+    setState('idle');
+  }
+  function finishIfReady(token) {
+    if (token !== epoch || !networkDone || source || audioQueue.length || pumping) return;
+    avatar.audioStop();
+    if (finalReply) showCaptions(finalReply.spoken_ja, finalReply.subtitle_id);
+    setState('idle');
+    if (settings.continuous && !document.hidden && !recording && !listeningRequested && !['settings-dialog','history-dialog'].some(id => $(id).open)) {
+      continuousTimer = setTimeout(() => { if (token === epoch) startRecording(); }, 350);
+    }
+  }
+  async function pump(token) {
+    if (pumping) return;
+    pumping = true;
+    try {
+      while (audioQueue.length && token === epoch) {
+        const job = audioQueue.shift();
+        const buffer = await job.prepared;
+        if (token !== epoch || !buffer) continue;
+        const context = audioContext();
+        await unlock();
+        if (token !== epoch) break;
+        const node = context.createBufferSource();
+        const analyser = context.createAnalyser(); analyser.fftSize = 256;
+        node.buffer = buffer; node.connect(analyser); analyser.connect(context.destination);
+        source = node;
+        ++playbackCount;
+        speechStartedAt = performance.now();
+        showCaptions(job.spoken_ja, captions.id);
+        setState('speaking');
+        avatar.audioStart({ ctx: context, analyser, source: node, buffer, visemes: job.visemes, style: job.style, gesture: job.gesture });
+        await new Promise(resolve => {
+          sourceDone = resolve;
+          node.onended = resolve;
+          node.start();
+        });
+        node.disconnect(); analyser.disconnect();
+        if (token !== epoch) break;
+        source = null; sourceDone = null;
+        avatar.audioStop();
+      }
+    } catch (error) {
+      if (token === epoch) notice('Audio belum bisa diputar. Balasan teks tetap tersedia.', false);
+    } finally {
+      pumping = false;
+      if (audioQueue.length) pump(epoch);
+      finishIfReady(epoch);
+    }
+  }
+  function queueAudio(data, token) {
+    const prepared = (async () => {
+      const response = await fetch(data.audio_url, { signal: controller?.signal || AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error('Audio kedaluwarsa');
+      const bytes = await response.arrayBuffer();
+      if (token !== epoch) return null;
+      return audioContext().decodeAudioData(bytes);
+    })().catch(() => { if (token === epoch) notice('Satu bagian suara belum berhasil dimuat.', false); return null; });
+    audioQueue.push({ ...data, prepared });
+    pump(token);
+  }
+
+  async function send(text) {
+    if (!text.trim()) return;
+    interrupt();
+    const token = epoch;
+    lastText = text.trim();
+    finalReply = null;
+    $('notice').hidden = true;
+    showCaptions('', '');
+    setState('thinking');
+    networkDone = false;
+    controller = new AbortController();
+    const turnController = controller;
+    const deadline = setTimeout(() => turnController.abort('deadline'), 120000);
+    try {
+      if (settings.sound) await unlock();
+      const response = await fetch('/api/chat/stream', {
+        method: 'POST', signal: turnController.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: lastText, client_id: clientId, voice: settings.voice, persona: settings.persona, speed: Number(settings.speed), muted: !settings.sound })
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.detail === 'string' ? data.detail : 'Percakapan belum dapat dimulai.');
+      }
+      const reader = response.body.getReader(), decoder = new TextDecoder();
+      let pending = '', gotDone = false;
+      while (token === epoch) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        pending += decoder.decode(value, { stream: true }).replaceAll('\r\n', '\n');
+        let end;
+        while ((end = pending.indexOf('\n\n')) >= 0) {
+          const block = pending.slice(0, end); pending = pending.slice(end + 2);
+          const event = block.match(/^event: (.+)$/m)?.[1];
+          const raw = block.match(/^data: (.+)$/m)?.[1];
+          if (!event || !raw || token !== epoch) continue;
+          const data = JSON.parse(raw);
+          activeTurn = data.turn_id;
+          if (event === 'text' || event === 'reply') {
+            if (event === 'reply') finalReply = data;
+            if (data.spoken_ja || data.subtitle_id) {
+              const jp = source ? $('subtitles').textContent : data.spoken_ja;
+              showCaptions(jp, data.subtitle_id);
+            }
+          } else if (event === 'speech' && settings.sound) queueAudio(data, token);
+          else if (event === 'state' && !source) setState(data.state);
+          else if (event === 'warning') notice(data.message, false);
+          else if (event === 'error') throw new Error(data.message);
+          else if (event === 'done') { gotDone = true; networkDone = true; }
+        }
+      }
+      if (token === epoch && !gotDone) throw new Error('Koneksi balasan terputus. Coba kirim ulang.');
+    } catch (error) {
+      if (token !== epoch) return;
+      stopPlayback();
+      settings.continuous = false; $('continuous-input').checked = false; save();
+      setState('error');
+      notice(turnController.signal.aborted ? 'Waktu tunggu habis. Kamu bisa mencoba lagi.' : error.message);
+    } finally {
+      clearTimeout(deadline);
+      if (token === epoch) {
+        controller = null; networkDone = true;
+        if (state !== 'error') finishIfReady(token);
+      }
+    }
+  }
+
+  async function startRecording() {
+    if (listeningRequested || recording) return;
+    interrupt();
+    const token = epoch;
+    listeningRequested = true;
+    $('notice').hidden = true;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Mikrofon belum didukung di browser ini. Gunakan pesan teks.');
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (token !== epoch || !listeningRequested) { stream.getTracks().forEach(t => t.stop()); return; }
+      micStream = stream;
+      const mimeType = ['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+      recording = recorder; recordingCancelled = false;
+      const chunks = [];
+      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      recorder.onerror = () => { stopRecording(true); recording = null; setState('error'); notice('Rekaman terhenti. Coba nyalakan mikrofon lagi.', false); };
+      recorder.onstop = async () => {
+        const cancelled = recordingCancelled;
+        stopRecording(cancelled); recording = null;
+        if (cancelled || token !== epoch) return;
+        setState('transcribing');
+        try {
+          const wav = await convertToWav(new Blob(chunks, { type: recorder.mimeType }));
+          if (token !== epoch) return;
+          voiceController = new AbortController();
+          const timeout = setTimeout(() => voiceController?.abort(), 30000);
+          let data;
+          try { data = await request('/api/chat/voice', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav, signal: voiceController.signal }); }
+          finally { clearTimeout(timeout); voiceController = null; }
+          if (token !== epoch) return;
+          if (!data.user_text?.trim()) { settings.continuous = false; $('continuous-input').checked = false; save(); setState('idle'); notice('Belum terdengar ucapan. Coba bicara lebih dekat atau ketik pesan.', false); return; }
+          $('heard-text').textContent = 'Terdengar: ' + data.user_text;
+          $('last-heard').hidden = false;
+          $('last-heard').dataset.text = data.user_text;
+          await send(data.user_text);
+        } catch (error) {
+          if (token !== epoch) return;
+          settings.continuous = false; $('continuous-input').checked = false; save();
+          setState('error'); notice('Ucapan belum berhasil diproses. Coba rekam ulang atau ketik pesan.', false);
+        }
+      };
+      recorder.start(250);
+      micContext = new (window.AudioContext || window.webkitAudioContext)();
+      const micSource = micContext.createMediaStreamSource(stream), analyser = micContext.createAnalyser();
+      analyser.fftSize = 1024; micSource.connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      let heard = false, lastVoice = performance.now();
+      const started = performance.now();
+      function detect() {
+        if (recorder.state !== 'recording' || token !== epoch) return;
+        analyser.getFloatTimeDomainData(samples);
+        let sum = 0; for (const v of samples) sum += v * v;
+        if (Math.sqrt(sum / samples.length) > 0.018) { heard = true; lastVoice = performance.now(); }
+        if ((heard && performance.now() - lastVoice > 850 && performance.now() - started > 950) || performance.now() - started > 10000 && !heard) { stopRecording(false); return; }
+        vadFrame = requestAnimationFrame(detect);
+      }
+      vadFrame = requestAnimationFrame(detect);
+      recordTimer = setTimeout(() => stopRecording(false), 30000);
+      setState('listening');
+      $('mic-btn').classList.add('recording'); $('mic-btn').setAttribute('aria-pressed', 'true'); $('mic-btn').setAttribute('aria-label', 'Akhiri rekaman');
+    } catch (error) {
+      if (token !== epoch) return;
+      stopRecording(true); recording = null;
+      setState('error');
+      settings.continuous = false; $('continuous-input').checked = false; save();
+      notice(error.name === 'NotAllowedError' ? 'Izin mikrofon belum diberikan. Izinkan di browser atau gunakan pesan teks.' : error.message, false);
+    } finally { listeningRequested = false; }
+  }
+  async function convertToWav(blob) {
+    const context = new (window.AudioContext || window.webkitAudioContext)();
+    let decoded;
+    try { decoded = await context.decodeAudioData(await blob.arrayBuffer()); } finally { await context.close(); }
+    if (decoded.duration < 0.15 || decoded.duration > 60) throw new Error('Durasi rekaman tidak sesuai.');
+    const offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * 16000), 16000);
+    const node = offline.createBufferSource(); node.buffer = decoded; node.connect(offline.destination); node.start();
+    const rendered = await offline.startRendering(), samples = rendered.getChannelData(0);
+    const buffer = new ArrayBuffer(44 + samples.length * 2), view = new DataView(buffer);
+    const word = (offset, text) => [...text].forEach((ch, index) => view.setUint8(offset + index, ch.charCodeAt(0)));
+    word(0,'RIFF'); view.setUint32(4,36+samples.length*2,true); word(8,'WAVE'); word(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,1,true); view.setUint32(24,16000,true); view.setUint32(28,32000,true); view.setUint16(32,2,true); view.setUint16(34,16,true); word(36,'data'); view.setUint32(40,samples.length*2,true);
+    for (let i=0;i<samples.length;i++) { const sample=Math.max(-1,Math.min(1,samples[i]));view.setInt16(44+i*2,sample<0?sample*32768:sample*32767,true); }
+    return new Blob([buffer], { type:'audio/wav' });
+  }
+
+  async function checkHealth() {
+    try {
+      const data = await request('/api/health', { signal: AbortSignal.timeout(3000) });
+      $('b-openai').textContent = data.openai ? (data.providers_ready ? `LLM siap (${data.providers_ready})` : 'LLM terkonfigurasi') : 'LLM belum diatur';
+      $('b-openai').title = data.primary_provider ? `Utama: ${data.primary_provider} (${data.providers_ready || 0}/${data.providers_total || 0} jalur aktif)` : '';
+      $('b-openai').className = `badge ${data.openai ? '' : 'bad'}`;
+      $('b-sovits').textContent = ['busy','starting'].includes(data.voice) ? 'Menyiapkan suara' : data.sovits ? 'Suara siap' : 'Suara offline';
+      $('b-sovits').className = `badge ${data.sovits || ['busy','starting'].includes(data.voice) ? '' : 'bad'}`;
+    } catch {
+      $('b-openai').textContent = 'Server offline'; $('b-openai').className = 'badge bad';
+      $('b-sovits').textContent = 'Periksa server'; $('b-sovits').className = 'badge bad';
+    }
+  }
+  async function history() {
+    const [data, memory] = await Promise.all([request('/api/history'), request('/api/memory')]);
+    const transcript = $('transcript'); transcript.replaceChildren();
+    if (!data.messages.length) { const empty=document.createElement('p');empty.className='empty';empty.textContent='Belum ada percakapan. Mulai dengan cerita atau pertanyaanmu.';transcript.append(empty); }
+    for (const message of data.messages) {
+      const item=document.createElement('div');item.className='message '+message.role;
+      const label=document.createElement('small');label.textContent=message.role==='user'?'Kamu':`Raiden${message.interrupted?' · terputus':''}`;
+      const body=document.createElement('div');body.textContent=message.role==='assistant'?(message.spoken_ja||message.content):message.content;
+      item.append(label,body);
+      if(message.subtitle_id){const id=document.createElement('div');id.className='translation';id.textContent=message.subtitle_id;item.append(id);}
+      transcript.append(item);
+    }
+    const list=$('memory-list');list.replaceChildren();
+    for(const fact of memory.facts){const li=document.createElement('li'),span=document.createElement('span'),button=document.createElement('button');span.textContent=fact.content;button.textContent='Hapus';button.setAttribute('aria-label','Hapus ingatan: '+fact.content);button.addEventListener('click',async()=>{try{await request('/api/memory/'+fact.id,{method:'DELETE'});await history();}catch(error){notice(error.message,false);}});li.append(span,button);list.append(li);}
+    if(!memory.facts.length){const empty=document.createElement('li');empty.textContent='Belum ada fakta yang disimpan.';list.append(empty);}
+  }
+  async function loadVoices(){
+    try { const data=await request('/api/voices');const select=$('voice-select');select.replaceChildren();for(const voice of data.voices){const option=new Option(voice.label,voice.id);option.disabled=!voice.available;select.add(option);}if([...select.options].some(v=>v.value===settings.voice&&!v.disabled))select.value=settings.voice;else{settings.voice=data.default;select.value=data.default;save();} }
+    catch{notice('Pilihan suara belum berhasil dimuat. Periksa server.',false);}
+  }
+
+  $('chat-form').addEventListener('submit',event=>{event.preventDefault();const text=$('chat-input').value.trim();if(text){$('chat-input').value='';send(text);}});
+  $('chat-input').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();$('chat-form').requestSubmit();}});
+  $('mic-btn').addEventListener('click',()=>{if(recording?.state==='recording')stopRecording(false);else startRecording();});
+  $('stop-btn').addEventListener('click',()=>{settings.continuous=false;$('continuous-input').checked=false;save();interrupt();});
+  $('edit-heard').addEventListener('click',()=>{interrupt();$('chat-input').value=$('last-heard').dataset.text||'';$('chat-input').focus();});
+  $('retry-btn').addEventListener('click',()=>lastText&&send(lastText));
+  $('settings-btn').addEventListener('click',()=>{$('settings-dialog').showModal();});
+  $('history-btn').addEventListener('click',()=>{$('history-dialog').showModal();history().catch(error=>notice(error.message,false));});
+  document.querySelectorAll('.close-dialog').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
+  document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}}));
+  $('voice-select').addEventListener('change',event=>{interrupt();settings.voice=event.target.value;save();});
+  $('persona-select').value=settings.persona;
+  $('persona-select').addEventListener('change',event=>{interrupt();settings.persona=event.target.value;save();});
+  $('speed-input').value=settings.speed;
+  const speedLabel=()=>{$('speed-value').textContent=Number(settings.speed).toFixed(2).replace('.',',')+'×';};speedLabel();
+  $('speed-input').addEventListener('input',event=>{settings.speed=Number(event.target.value);speedLabel();save();});
+  $('sound-enabled').checked=settings.sound;$('sound-enabled').addEventListener('change',event=>{settings.sound=event.target.checked;if(!settings.sound)interrupt();save();});
+  $('continuous-input').checked=settings.continuous;$('continuous-input').addEventListener('change',event=>{settings.continuous=event.target.checked;clearTimeout(continuousTimer);save();});
+  $('motion-intensity').value=settings.motionIntensity??1;
+  $('motion-intensity-value').textContent=Number(settings.motionIntensity??1).toFixed(2).replace('.',',')+'×';
+  $('motion-intensity').addEventListener('input',event=>{settings.motionIntensity=Number(event.target.value);$('motion-intensity-value').textContent=settings.motionIntensity.toFixed(2).replace('.',',')+'×';avatar.motionIntensity(settings.motionIntensity);save();});
+  $('preview-motion').addEventListener('click',()=>{
+    if (!['idle','error'].includes(state)) { notice('Hentikan percakapan terlebih dahulu untuk melihat pratinjau.',false); return; }
+    if (!avatar.previewMotion()) { notice('Tunggu sampai avatar selesai dimuat.',false); return; }
+    $('settings-dialog').close();
+    state = 'idle';
+    showCaptions('', '');
+    $('notice').hidden = true;
+    $('conversation-status').textContent='Pratinjau gerakan';
+    $('stop-btn').hidden=false;
+    clearTimeout(motionPreviewTimer);
+    motionPreviewTimer=setTimeout(()=>{if(state==='idle')setState('idle');},13000);
+  });
+  $('framing-select').value=settings.framing||'full';$('framing-select').addEventListener('change',event=>{settings.framing=event.target.value;avatar.framing(settings.framing);save();});
+  $('quality-select').value=settings.quality;$('quality-select').addEventListener('change',event=>{settings.quality=event.target.value;avatar.quality(settings.quality);save();});
+  $('reduced-motion').checked=settings.reducedMotion??matchMedia('(prefers-reduced-motion: reduce)').matches;$('reduced-motion').addEventListener('change',event=>{settings.reducedMotion=event.target.checked;avatar.reducedMotion(settings.reducedMotion);save();});
+  $('clear-history').addEventListener('click',async()=>{if(!confirm('Hapus riwayat percakapan? Ingatan yang disimpan tetap ada.'))return;interrupt();try{await request('/api/history/clear',{method:'POST'});await history();showCaptions('','');}catch(error){notice(error.message,false);}});
+  $('memory-form').addEventListener('submit',async event=>{event.preventDefault();const content=$('memory-input').value.trim();if(!content)return;try{await request('/api/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content})});$('memory-input').value='';await history();}catch(error){notice(error.message,false);}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(continuousTimer);if(recording)interrupt();}});
+  window.addEventListener('pagehide',interrupt);
+  window.addEventListener('offline',()=>notice('Koneksi jaringan terputus. Layanan AI memerlukan koneksi internet.',false));
+  loadVoices();checkHealth();
+  const healthTimer=setInterval(()=>{if(!document.hidden)checkHealth();},15000);
+  window.addEventListener('pagehide',()=>clearInterval(healthTimer),{once:true});
+  window.__raidenDebug={snapshot:()=>({state,epoch,activeTurn,queueLength:audioQueue.length,isPlaying:Boolean(source),playbackCount,speechStartedAt,networkDone,recording:Boolean(recording)})};
+}

@@ -1,0 +1,82 @@
+{
+  "features": [
+    {
+      "feature_idx": 0,
+      "name": "audio",
+      "type": {
+        "_type": "Audio"
+      }
+    },
+    {
+      "feature_idx": 1,
+      "name": "transcription",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 2,
+      "name": "language",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 3,
+      "name": "speaker",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 4,
+      "name": "speaker_type",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 5,
+      "name": "type",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 6,
+      "name": "inGameFilename",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row_idx": 0,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/0/audio/audio.wav?Expires=1793674949&Signature=KHJfXhYFUizy5hos6asaLDH9XIDr~GiY1uTGNliSf1HDS7NH2Z4r0rt8s0bLgfqNuCUCoi0GDZsz8qy599zb~cEM~E567Ceg67e5frz6~LIMn-lNtQCIDnesXA1-ODBRRoJXiaHtorhfd8tQtedoza4WsDiZnHbT6~PG86U-~DinhO8GoSTAOPDYDmzfjHZXewmvn3n9ZBTBgDFRuTBbGwNZIp9WBoYaw-ZqGdDHPe9IRHumDd2edfodAPkxH7q-rVpKnbIZZujFHstlSkvCanz6vnPDQBUIY2aLU~YTuGe0sED1k72OJnNC1BwQ-IvTjjItp5y6btLe-li8pk11~g__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "Don't worry, please tell me what you know! This event... I have already searched for answers for a long time.",
+        "language": "English(US)",
+        "speaker": "Wanyan",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_npc\\vo_ZLLQ001_3_wanyan_07.wem"
+      },
+      "truncated_cells": []
+    }
+  ],
+  "num_rows_total": 424011,
+  "num_rows_per_page": 100,
+  "partial": false
+}

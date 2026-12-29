@@ -1,0 +1,5 @@
+Executing <Task finished name='Task-21' coro=<ExpandedProviderTests.test_provider_gets_older_context_and_current_question_last() done, defined at C:\Users\ibust\Downloads\riko_project-main\tests\test_context.py:73> result=None created at C:\Users\ibust\AppData\Local\Programs\Python\Python313\Lib\asyncio\runners.py:100> took 0.327 seconds
+----------------------------------------------------------------------
+Ran 8 tests in 0.564s
+
+OK

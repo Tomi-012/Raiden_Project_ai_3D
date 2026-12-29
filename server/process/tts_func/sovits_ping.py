@@ -1,23 +1,38 @@
 import requests
 
 from config import CONFIG, root_path
+from voices import STYLES, voice_profile
 
 SOVITS = CONFIG.get("sovits", {})
 DEFAULT_URL = "http://127.0.0.1:9880"
 
 
-def _payload(text):
-    ref = root_path(SOVITS.get("ref_audio_path", ""))
+def _payload(text, voice_id='shogun', style='neutral', speed=1.0):
+    profile = voice_profile(voice_id)
+    preset = STYLES.get(style, STYLES['neutral'])
+    styled = profile.get('style_references', {}).get(style, {})
+    profile = {**profile, **styled}
+    ref = root_path(profile.get("ref_audio_path", ""))
     if not ref.is_file():
         raise FileNotFoundError(
             f"ref_audio_path not found: {ref}. Fix 'sovits.ref_audio_path' in character_config.yaml."
         )
     return {
         "text": text,
-        "text_lang": SOVITS.get("text_lang", "en"),
+        "text_lang": profile.get("text_lang", "ja"),
         "ref_audio_path": str(ref),
-        "prompt_text": SOVITS.get("prompt_text", ""),
-        "prompt_lang": SOVITS.get("prompt_lang", "en"),
+        "prompt_text": profile.get("prompt_text", ""),
+        "prompt_lang": profile.get("prompt_lang", "ja"),
+        "speed_factor": round(max(0.8, min(1.25, speed * preset['speed'])), 3),
+        "temperature": preset['temperature'],
+        "top_k": 15,
+        "top_p": 0.9,
+        "text_split_method": "cut5",
+        "batch_size": 1,
+        "fragment_interval": 0.12,
+        "parallel_infer": True,
+        "seed": 42,
+        "media_type": "wav",
     }
 
 
@@ -25,8 +40,8 @@ def _tts_url():
     return SOVITS.get("url", DEFAULT_URL).rstrip("/") + "/tts"
 
 
-def sovits_bytes(text, text_lang=None, timeout=120) -> bytes:
-    payload = _payload(text)
+def sovits_bytes(text, text_lang=None, timeout=45, voice_id='shogun', style='neutral', speed=1.0) -> bytes:
+    payload = _payload(text, voice_id, style, speed)
     if text_lang:
         payload["text_lang"] = text_lang
     response = requests.post(_tts_url(), json=payload, timeout=timeout)

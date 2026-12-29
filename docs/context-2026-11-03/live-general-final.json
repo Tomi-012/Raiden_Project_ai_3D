@@ -1,0 +1,16 @@
+{
+  "tts": false,
+  "isolated_history": true,
+  "cases": [
+    {
+      "case": "general_knowledge",
+      "input": "Jelaskan perbedaan RAM dan SSD dengan contoh sehari-hari.",
+      "spoken_ja": "RAMは「今使っている作業台」で、SSDは「物をしまっておく本棚」だと思ってみて。パソコンは作業中のデータをRAMに置いて素早く読み書きして、電源を切ると中身は消えるの。一方、SSDは写真やアプリなどを長く保存する場所で、電源を切っても残るわ。たとえばレシピを作るとき、材料を広げる台がRAMで、材料を保管する冷蔵庫や戸棚がSSD、という感じね。だから作業台が広いと同時にたくさんのことが楽にできるし、本棚が大きいとたくさんのデータをしまえるというわけ。",
+      "subtitle_id": "Anggap RAM itu \"meja kerja yang sedang kamu pakai\", sedangkan SSD itu \"rak buku untuk menyimpan barang\". Komputer menaruh data yang sedang diproses di RAM agar bisa dibaca dan ditulis sangat cepat, dan isinya hilang saat daya dimatikan. Sebaliknya, SSD adalah tempat menyimpan foto, aplikasi, dan lainnya dalam jangka panjang, dan isinya tetap ada meski daya mati. Misalnya saat memasak, meja tempat kamu membahan adalah RAM, sedangkan kulkas dan lemari penyimpan bahannya adalah SSD. Jadi kalau meja kerjanya luas, kamu bisa mengerjakan banyak hal sekaligus dengan mudah, dan kalau raknya besar, kamu bisa menyimpan lebih banyak data.",
+      "style": "gentle",
+      "provider": "glm",
+      "first_text_ms": 3022,
+      "total_ms": 12392
+    }
+  ]
+}

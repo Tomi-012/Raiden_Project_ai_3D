@@ -1,0 +1,77 @@
+[
+  {
+    "requested": {
+      "width": 320,
+      "height": 740
+    },
+    "canvas": [
+      320,
+      740
+    ],
+    "outside": [],
+    "viewport": [
+      320,
+      740
+    ]
+  },
+  {
+    "requested": {
+      "width": 390,
+      "height": 844
+    },
+    "canvas": [
+      390,
+      844
+    ],
+    "outside": [],
+    "viewport": [
+      390,
+      844
+    ]
+  },
+  {
+    "requested": {
+      "width": 768,
+      "height": 1024
+    },
+    "canvas": [
+      768,
+      1024
+    ],
+    "outside": [],
+    "viewport": [
+      768,
+      1024
+    ]
+  },
+  {
+    "requested": {
+      "width": 1440,
+      "height": 900
+    },
+    "canvas": [
+      1440,
+      900
+    ],
+    "outside": [],
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  {
+    "requested": {
+      "width": 2560,
+      "height": 1280
+    },
+    "canvas": [
+      2560,
+      1280
+    ],
+    "outside": [],
+    "viewport": [
+      2560,
+      1280
+    ]
+  }
+]

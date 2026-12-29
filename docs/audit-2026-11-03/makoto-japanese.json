@@ -1,0 +1,100 @@
+{
+  "features": [
+    {
+      "feature_idx": 0,
+      "name": "audio",
+      "type": {
+        "_type": "Audio"
+      }
+    },
+    {
+      "feature_idx": 1,
+      "name": "transcription",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 2,
+      "name": "language",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 3,
+      "name": "speaker",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 4,
+      "name": "speaker_type",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 5,
+      "name": "type",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    },
+    {
+      "feature_idx": 6,
+      "name": "inGameFilename",
+      "type": {
+        "dtype": "string",
+        "_type": "Value"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row_idx": 6512,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/6512/audio/audio.wav?Expires=1793675169&Signature=lGkQjkZvPPLDMU8ZODEcDGkB6IG25Nexj4c6hDZF93pjScXhmkUFEsQOmviEYHkvfY4EChlhh7EEActC1xh-RFkj5y5fAOhcAMbTQ0qS7tUsFGV3NU17K322OSwNsMxpOoBupEKVzkiXVQEU-PzYcK~riC7BpAaq3SWJpN1BPW3LWy~se89XNbT46eRNc5lyczbC71tHLvi7LNAVE7yaVUfAQfdLXziDQl4rFrCc~eDfOGAUYECc3W3WMBoIdCd7weAN3jYgwdWn3TAffyGD2-H6QbtPQ-yG5L5QPolN-CKdBNi-rWkx8~fnS-jaCGUR7QMNEQTLUIzH2vdjS0158A__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "私は「夢想の一心」へと微かに意志を残しておいたの。あなたがその力をすべて発揮した瞬間、私が現れるようにね。",
+        "language": "Japanese",
+        "speaker": "Makoto",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_npc\\vo_SGLQ103_4_makoto_04.wem"
+      },
+      "truncated_cells": []
+    },
+    {
+      "row_idx": 14127,
+      "row": {
+        "audio": [
+          {
+            "src": "https://datasets-server.huggingface.co/cached-assets/rAVEUK/genshin-voice/--/d6982916b8a049355abcdc8c0864d58d471b6c17/--/default/train/14127/audio/audio.wav?Expires=1793675169&Signature=IOlQPB5MXK3tzWWt45ObLCxSOJYdZyKPFSZM1-9jUGuY3cm1FTm5e8K-uSDSOv6ldSgDY5bMNg5RaphWd58n5ejx0Qb2Se5Pj-hUo3EM7nP-UpPNs7rUwElv7mQ0Bdf2I4oA8U7nYfkir-8UWp6z18nPh4w-fUmjLE8msw9SrrKr15O8KsY91ZUTE1CVkrKLt02jJTQOXJlOUdJAPTatZcrYe-x3MKcUS5CaVHhUkSXObdGa-HWsxXYz6TfXGx~6nwGxFZeEH4bBRpsuthmlN-yB2R0duI245KHjZ9rsn34zbARMS2zJp~TChJp6QwJdkS9bVG5pNWT9VNhigUhTQw__&Key-Pair-Id=K3C0L9WB6U5DUC",
+            "type": "audio/wav"
+          }
+        ],
+        "transcription": "私は雷電眞。かつて責務を全うすることができぬまま散り、あなたたちに数多の厄介事を残してしまった前代の雷神。",
+        "language": "Japanese",
+        "speaker": "Makoto",
+        "speaker_type": "TALK_ROLE_NPC",
+        "type": "Dialog",
+        "inGameFilename": "VO_LQ\\VO_npc\\vo_SGLQ103_4_makoto_02.wem"
+      },
+      "truncated_cells": []
+    }
+  ],
+  "num_rows_total": 2,
+  "num_rows_per_page": 100,
+  "partial": true
+}

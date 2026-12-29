@@ -1,0 +1,26 @@
+# Local runtime & GPU overlay (large binaries + logs)
+.runtime/
+.venv/
+venv/
+
+# Local secrets & overrides (never push API keys)
+character_config.local.yaml
+.env
+.env.*
+
+# Local database, chat logs & temporary audio
+server/data/*.sqlite3
+server/data/*.sqlite3-shm
+server/data/*.sqlite3-wal
+server/audio/*.wav
+output.wav
+recording.wav
+
+# Local backups (may contain older configs)
+backups/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/

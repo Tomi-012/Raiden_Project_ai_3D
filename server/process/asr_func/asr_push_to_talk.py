@@ -1,6 +1,7 @@
 import os
 import sys
 import types
+import time
 
 import numpy as np
 import sounddevice as sd
@@ -22,8 +23,8 @@ def _stub_av():
     sys.modules["av.logging"] = logging
 
 
-def load_whisper():
-    cfg_model, cfg_device, cfg_compute = "base.en", "cpu", "float32"
+def load_whisper(local_files_only=False):
+    cfg_model, cfg_device, cfg_compute = "base", "cpu", "int8"
     try:
         from config import CONFIG
         cfg = CONFIG.get("whisper", {})
@@ -37,7 +38,8 @@ def load_whisper():
     except ImportError:
         _stub_av()
         from faster_whisper import WhisperModel
-    return WhisperModel(cfg_model, device=cfg_device, compute_type=cfg_compute)
+    return WhisperModel(cfg_model, device=cfg_device, compute_type=cfg_compute,
+                        cpu_threads=4, num_workers=1, local_files_only=local_files_only)
 
 
 def load_audio(path):
@@ -63,14 +65,17 @@ def record_audio(output_file="recording.wav", samplerate=TARGET_SR, max_seconds=
         channels=1,
         dtype="float64",
     )
+    started = time.monotonic()
     input()
     sd.stop()
     print("Saving audio...")
-    sf.write(output_file, recording, samplerate)
+    actual_frames = max(1, min(len(recording), int((time.monotonic() - started) * samplerate)))
+    sf.write(output_file, recording[:actual_frames], samplerate)
 
 
 def transcribe_array(model, audio):
-    segments, _ = model.transcribe(audio)
+    segments, _ = model.transcribe(audio, beam_size=1, vad_filter=True,
+                                  vad_parameters={'min_silence_duration_ms': 400}, condition_on_previous_text=False)
     return " ".join(segment.text for segment in segments).strip()
 
 
