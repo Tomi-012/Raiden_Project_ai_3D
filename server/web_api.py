@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 import httpx
+import numpy as np
 import soundfile as sf
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
@@ -83,7 +84,7 @@ async def housekeeping():
         for key, turn in list(TURNS.items()):
             if now - turn.created > AUDIO_TTL and (turn.cancelled or turn.task.done()):
                 TURNS.pop(key, None)
-        await asyncio.sleep(8)
+        await asyncio.sleep(8 if _health_cache[1] else 2.5)
 
 
 async def speech_worker():
@@ -97,23 +98,33 @@ async def speech_worker():
             started = time.monotonic()
             payload = _payload(text, voice_id=voice, style=style, speed=speed)
             _engine_busy = True
-            for attempt in range(2):
-                response = await _http.post(_tts_url(), json=payload, timeout=httpx.Timeout(45, connect=2))
+            for attempt in range(3):
+                response = await _http.post(_tts_url(), json=payload, timeout=httpx.Timeout(60, connect=3))
                 response.raise_for_status()
                 data = response.content
                 if len(data) > MAX_AUDIO_BYTES:
                     raise ValueError('Audio hasil terlalu panjang.')
                 samples, sample_rate = sf.read(io.BytesIO(data), dtype='float32')
-                import numpy as np
                 info = sf.info(io.BytesIO(data))
-                valid = samples.size and np.isfinite(samples).all() and float(np.sqrt(np.mean(samples * samples))) >= 0.006
+                valid = samples.size and np.isfinite(samples).all() and float(np.sqrt(np.mean(samples * samples))) >= 0.012
                 if valid and info.duration >= 0.2:
                     break
-                if attempt:
+                if attempt == 2:
                     raise ValueError('Engine menghasilkan audio kosong atau terlalu pelan.')
-                payload['seed'] = 31415
-                payload['temperature'] = 0.8
-                log.info('tts_retry_silent turn=%s', turn.id)
+                if attempt == 0:
+                    payload['seed'] = 31415
+                    payload['temperature'] = 0.85
+                    payload['top_k'] = 20
+                    cleaned = re.sub(r'^(?:うん|ええ|ああ|うーん|えー+|んー?)[、，\s]+', '', payload['text'])
+                    if cleaned and cleaned != payload['text']:
+                        payload['text'] = cleaned
+                else:
+                    payload['seed'] = 98765
+                    payload['temperature'] = 0.95
+                    payload['top_k'] = 25
+                    stripped = re.sub(r'^[^、。！？!?]{1,5}[、，\s]+', '', payload['text'])
+                    payload['text'] = stripped if len(stripped) >= 3 else ('はい、' + payload['text'].lstrip('、。 '))
+                log.info('tts_retry_silent turn=%s attempt=%d', turn.id, attempt + 1)
             if turn.cancelled:
                 continue
             audio_id = uuid.uuid4().hex
@@ -444,6 +455,9 @@ async def chat_voice(request: Request):
 @app.get('/api/health')
 async def health():
     stamp, ready = _health_cache
+    if not ready and not _engine_busy and (time.monotonic() - stamp) > 0.25 and _http is not None:
+        await probe_engine()
+        stamp, ready = _health_cache
     status = llm_scr.provider_status()
     return {'openai': api_key_is_set(), 'sovits': ready, 'llm': 'configured' if api_key_is_set() else 'offline',
             'voice': 'busy' if _engine_busy else 'ready' if ready else 'starting' if not stamp else 'offline', 'asr': 'ready' if _whisper is not None else 'on-demand',

@@ -12,7 +12,9 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'server'))
 import config as cfg_mod
+import launcher
 from process.llm_funcs import llm_scr as llm
+from process.tts_func import sovits_ping
 from storage import ConversationStore
 
 
@@ -62,6 +64,16 @@ class ConfigAndParsingTests(unittest.TestCase):
     def test_rejects_long_romaji_only_japanese_line(self):
         self.assertFalse(llm._is_valid_spoken_ja('RAM itu ruang kerja sementara buat data yang lagi dipakai.'))
         self.assertTrue(llm._is_valid_spoken_ja('RAMは作業机で、SSDは引き出しだよ。'))
+
+    def test_tts_payload_avoids_double_splitting_and_vram_guard(self):
+        payload = sovits_ping._payload('ありがとう、またね。', voice_id='shogun')
+        self.assertEqual(payload['text_split_method'], 'cut0')
+        self.assertFalse(payload['parallel_infer'])
+        with patch.dict(os.environ, {'RAIDEN_TTS_DEVICE': 'auto'}), \
+             patch.object(launcher, '_free_gpu_vram_mb', return_value=1400):
+            self.assertFalse(launcher._should_use_gpu())
+        with patch.dict(os.environ, {'RAIDEN_TTS_DEVICE': 'cpu'}):
+            self.assertFalse(launcher._should_use_gpu())
 
 
 class FastFailoverTests(unittest.IsolatedAsyncioTestCase):

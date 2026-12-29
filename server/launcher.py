@@ -44,11 +44,43 @@ def owned_process(record):
         return None
 
 
+def _free_gpu_vram_mb():
+    try:
+        result = subprocess.run(
+            ['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
+            capture_output=True, text=True, timeout=3,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0,
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            return int(result.stdout.strip().splitlines()[0].strip())
+    except Exception:
+        pass
+    return None
+
+
+def _should_use_gpu():
+    mode = os.environ.get('RAIDEN_TTS_DEVICE', 'auto').strip().lower()
+    if mode == 'cpu':
+        return False
+    gpu_ready = (RUNTIME / 'gpu-ready.json').is_file() and (RUNTIME / 'gpu-python' / 'torch').is_dir()
+    if not gpu_ready:
+        return False
+    if mode == 'cuda':
+        return True
+    # FP32 GPT-SoVITS needs ~2.4 GB VRAM; falling back to CPU when free VRAM is tight avoids 25-45s PCIe thrashing.
+    free_mb = _free_gpu_vram_mb()
+    if free_mb is not None and free_mb < 2600:
+        print(f'VRAM bebas {free_mb} MiB (< 2600 MiB); memakai profil suara CPU agar stabil dan cepat.', flush=True)
+        return False
+    return True
+
+
 def spawn(name, command, cwd, records, gpu=False):
     environment = os.environ.copy()
     environment['PYTHONUTF8'] = '1'
-    environment.setdefault('OMP_NUM_THREADS', '6')
-    environment.setdefault('MKL_NUM_THREADS', '6')
+    threads = str(min(8, max(4, (os.cpu_count() or 6) // 2 + 2)))
+    environment.setdefault('OMP_NUM_THREADS', threads)
+    environment.setdefault('MKL_NUM_THREADS', threads)
     environment['PATH'] = str(ROOT / 'GPT-SoVITS' / 'venv' / 'Scripts') + os.pathsep + environment.get('PATH', '')
     if gpu:
         environment['PYTHONPATH'] = str(RUNTIME / 'gpu-python') + os.pathsep + environment.get('PYTHONPATH', '')
@@ -88,7 +120,7 @@ def start(open_browser=True, wait=120):
         else:
             web = None
         engine_python = Path(os.environ.get('RAIDEN_ENGINE_PYTHON', ROOT / 'GPT-SoVITS' / 'venv' / 'Scripts' / 'python.exe'))
-        use_gpu = os.environ.get('RAIDEN_TTS_DEVICE', 'auto') != 'cpu' and (RUNTIME / 'gpu-ready.json').is_file() and (RUNTIME / 'gpu-python' / 'torch').is_dir()
+        use_gpu = _should_use_gpu()
         engine_process = None
         if not engine_python.is_file():
             print('Python engine suara tidak ditemukan. Chat teks tetap tersedia. Lihat README untuk pemasangan.', flush=True)
@@ -113,10 +145,11 @@ def start(open_browser=True, wait=120):
                         from process.tts_func.sovits_ping import _payload
                         payload = json.dumps(_payload('こんにちは。')).encode('utf-8')
                         request = urllib.request.Request('http://127.0.0.1:9880/tts', data=payload, headers={'Content-Type': 'application/json'})
-                        with urllib.request.urlopen(request, timeout=25) as response:
+                        with urllib.request.urlopen(request, timeout=45) as response:
                             response.read()
                     except Exception:
                         print('Pemanasan suara belum selesai; aplikasi akan mencoba lagi saat digunakan.', flush=True)
+                ready('http://127.0.0.1:8000/api/health', 'web')
                 print('Raiden siap: http://127.0.0.1:8000', flush=True); return 0
             if engine_process and engine_process.poll() is not None and use_gpu:
                 print('Profil GPU belum siap; kembali ke engine CPU.', flush=True)

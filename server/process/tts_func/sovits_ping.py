@@ -27,10 +27,10 @@ def _payload(text, voice_id='shogun', style='neutral', speed=1.0):
         "temperature": preset['temperature'],
         "top_k": 15,
         "top_p": 0.9,
-        "text_split_method": "cut5",
+        "text_split_method": "cut0",
         "batch_size": 1,
         "fragment_interval": 0.12,
-        "parallel_infer": True,
+        "parallel_infer": False,
         "seed": 42,
         "media_type": "wav",
     }
