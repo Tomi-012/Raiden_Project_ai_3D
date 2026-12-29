@@ -51,7 +51,7 @@ def load_memory():
     return [row['content'] for row in STORE.facts()]
 
 
-def _system_message(persona='shogun', plan=None):
+def _system_message(persona='ei', plan=None):
     content = SYSTEM_PROMPT_TEXT
     content = re.sub(r'WAJIB jawab tepat 2 baris, tanpa teks lain:\s*JP:[^\n]*\n\s*ID:[^\n]*', '', content)
     if persona == 'makoto':
@@ -274,7 +274,7 @@ async def _learn(provider, messages):
         log.info('memory_update_skipped error=%s', type(exc).__name__)
 
 
-async def stream_response(user_input, persona='shogun', turn_id=None) -> AsyncIterator[dict[str, Any]]:
+async def stream_response(user_input, persona='ei', turn_id=None) -> AsyncIterator[dict[str, Any]]:
     global _turn_count, _memory_task
     if not isinstance(user_input, str) or not user_input.strip():
         raise ValueError('Pesan tidak boleh kosong.')

@@ -96,7 +96,10 @@ class VoiceTests(unittest.TestCase):
         self.assertGreaterEqual(info.duration, 3)
         self.assertLessEqual(info.duration, 10)
         self.assertIn('#Ei', ei['source'])
+        self.assertIn('Raiden Ei', llm._system_message()['content'])
         self.assertIn('Raiden Ei', llm._system_message('ei')['content'])
+        self.assertEqual(api.ChatInput(text='halo').voice, 'ei')
+        self.assertEqual(api.ChatInput(text='halo').persona, 'ei')
 
     def test_invalid_style_has_safe_default(self):
         result = llm.parse_reply('STYLE: hacked\nJP: こんにちは。\nID: halo')

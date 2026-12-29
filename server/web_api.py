@@ -524,7 +524,7 @@ async def forget(fact_id: int):
 async def list_models():
     models = sorted(p.name for p in (ROOT / 'client' / 'models').glob('*.vrm'))
     animations = sorted(p.name for p in (ROOT / 'client' / 'animations').iterdir() if p.suffix.lower() in ('.vrma', '.fbx'))
-    preferred = next((f for f in ('raiden-test.vrm', 'riko.vrm') if f in models), models[0] if models else '')
+    preferred = next((f for f in ('7676592839582261599.vrm', 'raiden-ei.vrm', 'raiden-test.vrm', 'riko.vrm') if f in models), models[0] if models else '')
     return {'models': models, 'preferred': preferred, 'animations': animations}
 
 

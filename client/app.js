@@ -1,5 +1,5 @@
-import { NaturalMotion, MOTION_BONES } from './natural-motion.js?v=41';
-import { initConversation, loadSettings } from './conversation.js?v=41';
+import { NaturalMotion, MOTION_BONES } from './natural-motion.js?v=42';
+import { initConversation, loadSettings } from './conversation.js?v=42';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
@@ -42,7 +42,15 @@ let visemeActive = false;
 let visemeTimer = 0;
 let visemePer = 0.18; // detik per mora — dikalibrasi dari durasi audio nyata
 
-const DEFAULT_VRM_FALLBACK = '/models/raiden-test.vrm';
+const DEFAULT_VRM_FALLBACK = '/models/7676592839582261599.vrm';
+const MODEL_LABELS = {
+  '7676592839582261599.vrm': 'Raiden Ei',
+  'raiden-test.vrm': 'Raiden Orchid',
+  '1347496417698417678.vrm': 'Raiden Orchid (Alt)',
+  '1713259301380921700.vrm': 'Raiden Shogun (Boss)',
+  '8543786218800962563.vrm': 'Raiden Dress',
+  '716071017220214926.vrm': 'Yae Miko',
+};
 
 window.addEventListener('pointermove', (e) => {
   mouseNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -609,10 +617,19 @@ async function initModels() {
     const savedAnim = preferences.animMode === 'natural' ? 'natural' : 'auto';
     animSelect.value = savedAnim;
     autoMode = savedAnim === 'auto';
+    const orderedModels = data.preferred && data.models.includes(data.preferred)
+      ? [data.preferred, ...data.models.filter(m => m !== data.preferred)]
+      : data.models;
     select.replaceChildren();
-    for (const name of data.models) select.add(new Option(name.includes('raiden') ? 'Raiden' : 'Avatar ' + name.replace('.vrm', '').slice(-6), name));
-    select.value = data.preferred;
-    if (data.preferred) loadVRM('/models/' + encodeURIComponent(data.preferred));
+    for (const name of orderedModels) {
+      const label = MODEL_LABELS[name] || (name.includes('raiden') ? 'Raiden' : 'Avatar ' + name.replace('.vrm', '').slice(-6));
+      select.add(new Option(label, name));
+    }
+    const savedModel = preferences.defaultsVer >= 2 && preferences.model && orderedModels.includes(preferences.model)
+      ? preferences.model
+      : data.preferred;
+    select.value = savedModel;
+    if (savedModel) loadVRM('/models/' + encodeURIComponent(savedModel));
     else throw new Error('Belum ada file avatar di client/models');
   } catch (error) {
     document.getElementById('load-error').textContent = error.message;
@@ -677,7 +694,12 @@ document.getElementById('file-vrm').addEventListener('change', event => {
   loadVRM(URL.createObjectURL(file), true);
 });
 document.getElementById('upload-vrm').addEventListener('click', () => document.getElementById('file-vrm').click());
-document.getElementById('model-select').addEventListener('change', event => loadVRM('/models/' + encodeURIComponent(event.target.value)));
+document.getElementById('model-select').addEventListener('change', event => {
+  const value = event.target.value;
+  preferences.model = value;
+  try { localStorage.setItem('raiden.settings', JSON.stringify({ ...loadSettings(), model: value })); } catch {}
+  loadVRM('/models/' + encodeURIComponent(value));
+});
 document.getElementById('anim-select').addEventListener('change', event => {
   const value = event.target.value;
   autoMode = value === 'auto';

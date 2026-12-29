@@ -17,7 +17,17 @@ function sliceByWordBoundary(text, targetChars) {
 
 export function initConversation(avatar) {
   const $ = id => document.getElementById(id);
-  const settings = { voice: 'ei', persona: 'ei', speed: 1, sound: true, continuous: false, captionMode: 'auto', quality: 'balanced', ...loadSettings() };
+  const loaded = loadSettings();
+  const settings = { voice: 'ei', persona: 'ei', speed: 1, sound: true, continuous: false, captionMode: 'auto', quality: 'balanced', ...loaded };
+  if (!loaded.defaultsVer || loaded.defaultsVer < 2) {
+    settings.voice = 'ei';
+    settings.persona = 'ei';
+    delete settings.model;
+    settings.defaultsVer = 2;
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+  }
+  delete settings.model;
+  delete settings.animMode;
   if (!['auto', 'always'].includes(settings.captionMode)) settings.captionMode = 'auto';
   const clientId = crypto.randomUUID();
   let epoch = 0, activeTurn = null, controller = null, state = 'idle';
@@ -44,7 +54,7 @@ export function initConversation(avatar) {
     error: 'Belum berhasil. Kamu bisa mencoba lagi.',
   };
 
-  function save() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {} }
+  function save() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...loadSettings(), ...settings })); } catch {} }
   function setState(value) {
     state = value;
     $('conversation-status').textContent = labels[value] || value;

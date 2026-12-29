@@ -7,7 +7,7 @@ SOVITS = CONFIG.get("sovits", {})
 DEFAULT_URL = "http://127.0.0.1:9880"
 
 
-def _payload(text, voice_id='shogun', style='neutral', speed=1.0):
+def _payload(text, voice_id='ei', style='neutral', speed=1.0):
     profile = voice_profile(voice_id)
     preset = STYLES.get(style, STYLES['neutral'])
     refs = profile.get('style_references')
@@ -41,7 +41,7 @@ def _tts_url():
     return SOVITS.get("url", DEFAULT_URL).rstrip("/") + "/tts"
 
 
-def sovits_bytes(text, text_lang=None, timeout=45, voice_id='shogun', style='neutral', speed=1.0) -> bytes:
+def sovits_bytes(text, text_lang=None, timeout=45, voice_id='ei', style='neutral', speed=1.0) -> bytes:
     payload = _payload(text, voice_id, style, speed)
     if text_lang:
         payload["text_lang"] = text_lang

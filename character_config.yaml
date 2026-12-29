@@ -109,5 +109,5 @@ sovits:
   url: "http://127.0.0.1:9880"
   text_lang: ja
   prompt_lang: ja
-  ref_audio_path: character_files/raiden_jp_ref.wav
-  prompt_text: この美しい風景も、そばに誰もいない以上、私の不変を引き立たせるだけ。
+  ref_audio_path: character_files/raiden_ei_jp_ref.wav
+  prompt_text: 美味しいですね。心も穏やかになっていくのを感じます、ありがとうございます。

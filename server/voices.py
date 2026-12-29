@@ -17,7 +17,7 @@ def profiles():
     path = ROOT / 'voice_profiles.json'
     if path.is_file():
         return json.loads(path.read_text(encoding='utf-8'))
-    return {'shogun': {'label': 'Raiden Shogun · Jepang', **CONFIG.get('sovits', {})}}
+    return {'ei': {'label': 'Raiden Ei · Jepang', **CONFIG.get('sovits', {})}}
 
 
 def voice_profile(voice_id):
