@@ -1,5 +1,5 @@
-import { NaturalMotion, MOTION_BONES } from './natural-motion.js?v=40';
-import { initConversation, loadSettings } from './conversation.js?v=40';
+import { NaturalMotion, MOTION_BONES } from './natural-motion.js?v=41';
+import { initConversation, loadSettings } from './conversation.js?v=41';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';

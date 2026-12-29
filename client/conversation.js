@@ -17,7 +17,8 @@ function sliceByWordBoundary(text, targetChars) {
 
 export function initConversation(avatar) {
   const $ = id => document.getElementById(id);
-  const settings = { voice: 'ei', persona: 'ei', speed: 1, sound: true, continuous: false, quality: 'balanced', ...loadSettings() };
+  const settings = { voice: 'ei', persona: 'ei', speed: 1, sound: true, continuous: false, captionMode: 'auto', quality: 'balanced', ...loadSettings() };
+  if (!['auto', 'always'].includes(settings.captionMode)) settings.captionMode = 'auto';
   const clientId = crypto.randomUUID();
   let epoch = 0, activeTurn = null, controller = null, state = 'idle';
   let ctx = null, source = null, sourceDone = null, audioQueue = [], pumping = false, networkDone = true;
@@ -27,6 +28,8 @@ export function initConversation(avatar) {
   let playbackCount = 0, speechStartedAt = 0;
   let motionPreviewTimer = null;
   let captionSyncFrame = null;
+  let captionHideTimer = null;
+  let captionFadeTimer = null;
   let latestText = { spoken_ja: '', subtitle_id: '' };
   let turnHadSpeech = false, turnAudioFailed = false;
   let revealedJpPrefix = '';
@@ -53,13 +56,45 @@ export function initConversation(avatar) {
     $('retry-btn').hidden = !retry;
     $('notice').hidden = false;
   }
+  function cancelCaptionHide() {
+    clearTimeout(captionHideTimer); captionHideTimer = null;
+    clearTimeout(captionFadeTimer); captionFadeTimer = null;
+    $('caption').classList.remove('fading');
+  }
   function showCaptions(jp, id = '') {
+    cancelCaptionHide();
     captions.jp = jp; captions.id = id;
     $('subtitles').textContent = jp;
     $('subtitle-id').textContent = id;
     $('caption').hidden = !jp && !id;
     if (!$('caption').hidden) {
       $('caption').scrollTop = $('caption').scrollHeight;
+    }
+  }
+  function hideCaptionsSmooth(delayMs = 0, token = epoch) {
+    cancelCaptionHide();
+    const box = $('caption');
+    if (box.hidden) return;
+    const beginFade = () => {
+      if (token !== epoch || settings.captionMode !== 'auto') return;
+      box.classList.add('fading');
+      captionFadeTimer = setTimeout(() => {
+        captionFadeTimer = null;
+        if (token !== epoch || settings.captionMode !== 'auto') {
+          box.classList.remove('fading');
+          return;
+        }
+        box.classList.remove('fading');
+        box.hidden = true;
+        captions.jp = ''; captions.id = '';
+        $('subtitles').textContent = '';
+        $('subtitle-id').textContent = '';
+      }, 320);
+    };
+    if (delayMs > 0) {
+      captionHideTimer = setTimeout(() => { captionHideTimer = null; beginFade(); }, delayMs);
+    } else {
+      beginFade();
     }
   }
   function stopCaptionSync() {
@@ -105,8 +140,9 @@ export function initConversation(avatar) {
     $('mic-btn').setAttribute('aria-pressed', 'false');
     $('mic-btn').setAttribute('aria-label', 'Mulai bicara');
   }
-  function interrupt() {
+  function interrupt(clearCaption = false) {
     ++epoch;
+    cancelCaptionHide();
     clearTimeout(motionPreviewTimer);
     avatar.cancelMotionPreview?.();
     clearTimeout(continuousTimer);
@@ -116,15 +152,22 @@ export function initConversation(avatar) {
     activeTurn = null;
     stopPlayback(); stopRecording(true);
     networkDone = true;
+    if (clearCaption) showCaptions('', '');
     setState('idle');
   }
   function finishIfReady(token) {
     if (token !== epoch || !networkDone || source || audioQueue.length || pumping) return;
     stopCaptionSync();
     avatar.audioStop();
-    if (finalReply) showCaptions(finalReply.spoken_ja, finalReply.subtitle_id);
-    else if (latestText.spoken_ja || latestText.subtitle_id) showCaptions(latestText.spoken_ja, latestText.subtitle_id);
+    const full = finalReply || (latestText.spoken_ja || latestText.subtitle_id ? latestText : null);
+    if (full) showCaptions(full.spoken_ja, full.subtitle_id);
     setState('idle');
+    if (settings.captionMode === 'auto' && !$('caption').hidden) {
+      const spokeWithAudio = turnHadSpeech && !turnAudioFailed && settings.sound;
+      const totalChars = ((full?.spoken_ja || '').length + (full?.subtitle_id || '').length);
+      const hideDelay = spokeWithAudio ? 850 : Math.min(6000, Math.max(2400, totalChars * 38));
+      hideCaptionsSmooth(hideDelay, token);
+    }
     if (settings.continuous && !document.hidden && !recording && !listeningRequested && !['settings-dialog','history-dialog'].some(id => $(id).open)) {
       continuousTimer = setTimeout(() => { if (token === epoch) startRecording(); }, 350);
     }
@@ -487,7 +530,7 @@ export function initConversation(avatar) {
   $('chat-form').addEventListener('submit',event=>{event.preventDefault();const text=$('chat-input').value.trim();if(text){$('chat-input').value='';send(text);}});
   $('chat-input').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();$('chat-form').requestSubmit();}});
   $('mic-btn').addEventListener('click',()=>{if(recording?.state==='recording')stopRecording(false);else startRecording();});
-  $('stop-btn').addEventListener('click',()=>{settings.continuous=false;$('continuous-input').checked=false;save();interrupt();});
+  $('stop-btn').addEventListener('click',()=>{settings.continuous=false;$('continuous-input').checked=false;save();interrupt(settings.captionMode==='auto');});
   $('edit-heard').addEventListener('click',()=>{interrupt();$('chat-input').value=$('last-heard').dataset.text||'';$('chat-input').focus();});
   $('retry-btn').addEventListener('click',()=>lastText&&send(lastText));
   $('settings-btn').addEventListener('click',()=>{$('settings-dialog').showModal();});
@@ -502,6 +545,20 @@ export function initConversation(avatar) {
   $('speed-input').value=settings.speed;
   const speedLabel=()=>{$('speed-value').textContent=Number(settings.speed).toFixed(2).replace('.',',')+'×';};speedLabel();
   $('speed-input').addEventListener('input',event=>{settings.speed=Number(event.target.value);speedLabel();save();});
+  $('caption-mode').value=settings.captionMode;
+  $('caption-mode').addEventListener('change',event=>{
+    settings.captionMode=event.target.value==='always'?'always':'auto';
+    save();
+    if (settings.captionMode==='always') {
+      cancelCaptionHide();
+      if ($('caption').hidden) {
+        const last = finalReply || (latestText.spoken_ja || latestText.subtitle_id ? latestText : null);
+        if (last) showCaptions(last.spoken_ja, last.subtitle_id);
+      }
+    } else if (state==='idle' && !$('caption').hidden) {
+      hideCaptionsSmooth(0, epoch);
+    }
+  });
   $('sound-enabled').checked=settings.sound;$('sound-enabled').addEventListener('change',event=>{settings.sound=event.target.checked;if(!settings.sound)interrupt();save();});
   $('continuous-input').checked=settings.continuous;$('continuous-input').addEventListener('change',event=>{settings.continuous=event.target.checked;clearTimeout(continuousTimer);save();});
   $('motion-intensity').value=settings.motionIntensity??1;
@@ -530,5 +587,5 @@ export function initConversation(avatar) {
   loadVoices();checkHealth();
   const healthTimer=setInterval(()=>{if(!document.hidden)checkHealth();},15000);
   window.addEventListener('pagehide',()=>clearInterval(healthTimer),{once:true});
-  window.__raidenDebug={snapshot:()=>({state,epoch,activeTurn,queueLength:audioQueue.length,isPlaying:Boolean(source),playbackCount,speechStartedAt,networkDone,recording:Boolean(recording),voice:settings.voice,persona:settings.persona})};
+  window.__raidenDebug={snapshot:()=>({state,epoch,activeTurn,queueLength:audioQueue.length,isPlaying:Boolean(source),playbackCount,speechStartedAt,networkDone,recording:Boolean(recording),voice:settings.voice,persona:settings.persona,captionMode:settings.captionMode,captionVisible:!$('caption').hidden})};
 }

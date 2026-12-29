@@ -17,11 +17,21 @@ Companion AI 3D lokal berbasis **Three.js + VRM**, percakapan **suara Jepang aut
 
 ---
 
-## 🖼️ Galeri & Demo Live Aplikasi
+## 🎬 Demo Percakapan Live, Gestur & Subtitle Otomatis
 
-| Percakapan Live + Gestur & Subtitle Tersinkronisasi | Panel Pengaturan Suara, Kepribadian & Avatar | Tampilan Mobile Responsif |
-| :---: | :---: | :---: |
-| ![Live Speaking Gesture](docs/screenshots/raiden-speaking.gif) | ![Settings Panel](docs/screenshots/settings-panel.png) | ![Mobile View](docs/motion-2026-11-03/mobile-320.jpg) |
+<p align="center">
+  <img src="docs/screenshots/raiden-speaking.gif" alt="Demo Percakapan Live Raiden dengan Gestur dan Subtitle Hilang Otomatis" width="100%" />
+</p>
+
+## 🖼️ Galeri Tampilan Aplikasi
+
+| Tampilan Utama Desktop (Full HD) | Pengaturan Suara, Subtitle & Avatar |
+| :---: | :---: |
+| ![Tampilan Desktop Raiden](docs/screenshots/app-desktop.png) | ![Panel Pengaturan Raiden](docs/screenshots/settings-panel.png) |
+
+<p align="center">
+  <img src="docs/screenshots/mobile-view.png" alt="Tampilan Mobile Responsif Raiden AI 3D" width="320" />
+</p>
 
 ---
 
@@ -36,9 +46,10 @@ Companion AI 3D lokal berbasis **Three.js + VRM**, percakapan **suara Jepang aut
   - Mode `thinking/reasoning` dinonaktifkan per keluarga model (`thinking: {"type": "disabled"}`, `reasoning_effort: "none"/"low"`) untuk memangkas jeda 3–8 detik menjadi **~0,9–1,2 detik TTFT** dan **~2–3 detik total**.
   - **Failover otomatis berbasis TTFT** (`first_token_timeout_seconds: 4.5s`): jika satu model macet atau rate-limit, langsung beralih ke jalur berikutnya tanpa menunggu lama.
   - **Connection pooling + TLS pre-warm paralel** saat startup untuk kedua endpoint (**GLM Coding Plan** & **9router**), plus prefix system prompt yang ramah KV-cache.
-- **🔊 Sinkronisasi Penuh Teks & Suara (Zero Delay Gap)**
+- **🔊 Sinkronisasi Penuh Teks & Suara + Subtitle Hilang Otomatis**
   - Frasa Jepang pertama langsung masuk sintesis GPT-SoVITS begitu selesai di-stream (audio pertama siap dalam **~1,9–3,3 detik** di GPU CUDA).
   - Di browser, kemunculan teks Jepang & terjemahan Indonesia terkunci ke `audioContext.currentTime / buffer.duration` (60 fps) bersama **lip-sync viseme vokal Jepang** dan klip berikutnya sudah di-decode paralel di background.
+  - **Mode Tampilan Subtitle** di **Pengaturan → Suara dan percakapan**: secara default (**Hilang otomatis setelah selesai bicara**), kotak subtitle langsung memudar bersih begitu suara selesai agar tampilan karakter 3D tetap lega — atau pilih **Tampil terus di layar** bila ingin teks terakhir tetap bertahan. Semua teks percakapan tetap tersimpan di tombol **Riwayat**.
 - **💃 Animasi 3D `.vrma` Otomatis + Gerakan Alami (`NaturalMotion`)**
   - **Animasi `.vrma` aktif secara default**: menyapa langsung saat aplikasi dibuka (`hello_wave.vrma`), lalu menjalankan **Rotasi animasi otomatis** setiap ~4,5 detik saat diam (`loop_1.vrma`, `loop_3.vrma`, `loop_6.vrma`, `blow_a_kiss.vrma`) dan otomatis melakukan *crossfade* mulus saat percakapan dimulai. Tersedia juga pemilih manual di **Pengaturan → Avatar → Gerakan** (mode *loop* otomatis untuk `loop_*` / `Idle.vrma`).
   - **`NaturalMotion` hidup di setiap jeda & percakapan**: napas dada/bahu alami, perpindahan tumpuan pinggul dengan **analytical 2-bone leg IK** agar kedua kaki tetap menapak lantai (`drift < 0,001 mm`), lirikan mata, kedipan mata (*termasuk double-blink*), serta pose mikro idle agar karakter tidak pernah berdiri kaku seperti patung.
@@ -71,9 +82,9 @@ Seluruh model pada `character_config.yaml` telah melalui benchmark langsung (pro
 
 ---
 
-## 🔐 Pengaturan API Key (Aman & Tidak Ikut Ter-push ke GitHub)
+## 🔐 Pengaturan API Key
 
-**API key tidak pernah disimpan di `character_config.yaml` yang di-push ke GitHub.** Sistem membaca API key dari salah satu dari dua sumber lokal berikut (prioritas tertinggi di atas):
+**API key disimpan di `character_config.yaml`** Sistem membaca API key dari salah satu dari dua sumber lokal berikut (prioritas tertinggi di atas):
 
 ### Opsi 1 — File Lokal `character_config.local.yaml` *(Direkomendasikan)*
 1. Salin template [`character_config.local.example.yaml`](character_config.local.example.yaml) menjadi `character_config.local.yaml`:
@@ -140,6 +151,7 @@ Untuk menghentikan semua proses milik aplikasi secara aman:
 - **Saling Balas Otomatis**: Aktifkan **Pengaturan → Lanjut mendengarkan setelah balasan selesai** (gunakan headphone agar suara speaker tidak masuk mikrofon).
 - **Sela Bicara (*Barge-in*)**: Klik **Hentikan**, kirim pesan baru, atau tekan mikrofon kapan saja — balasan dan audio lama langsung dibatalkan bersih.
 - **Ganti Suara Cepat**: Gunakan dropdown di pojok kanan atas (**Raiden Ei** / **Raiden Makoto** / **Raiden Shogun**) atau lewat **Pengaturan → Suara Jepang**.
+- **Atur Tampilan Subtitle**: Buka **Pengaturan → Suara dan percakapan → Tampilan subtitle** untuk memilih **Hilang otomatis setelah selesai bicara** *(default)* atau **Tampil terus di layar**.
 - **Kontrol Kamera 3D**: Drag untuk memutar kamera, scroll untuk zoom, atau pilih framing **Seluruh tubuh / Dekat** di Pengaturan.
 - **Animasi `.vrma` & Pratinjau Gerakan**: Secara default, avatar menyapa (`hello_wave.vrma`) lalu memutar rotasi animasi `.vrma` otomatis saat diam. Buka **Pengaturan → Avatar → Gerakan** untuk memilih animasi tertentu atau **Pratinjau gerakan** untuk demo gestur mendengarkan, berpikir, dan berbicara.
 
