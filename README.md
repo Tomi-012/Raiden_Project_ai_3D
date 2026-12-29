@@ -37,8 +37,8 @@ Companion AI 3D lokal berbasis **Three.js + VRM**, percakapan **suara Jepang aut
 
 ## ✨ Fitur Utama
 
-- **🎙️ 3 Pilihan Suara Jepang Autentik (1-Klik Ganti Suara)**
-  - **Raiden Ei · Jepang** — suara Ei yang hangat, tenang, dan personal (sumber resmi bagian `#Ei`, terverifikasi Whisper ASR).
+- **🎙️ 3 Pilihan Suara Jepang Autentik & Avatar Default Raiden Ei (1-Klik Ganti Suara)**
+  - **Raiden Ei · Jepang *(Default)*** — suara Ei yang hangat, tenang, dan personal (sumber resmi bagian `#Ei`, terverifikasi Whisper ASR), dipasangkan secara default dengan **kepribadian Raiden Ei** dan **model 3D kimono klasik Raiden Ei**.
   - **Raiden Makoto · Jepang** — suara lembut, anggun, dan bijaksana dari dialog *Radiant Sakura* (`row=6512`).
   - **Raiden Shogun · Jepang** — suara tegas, berwibawa, dan khas Shogun.
   - Dilengkapi **pemilih suara cepat di pojok kanan atas** (tersinkronisasi 2 arah dengan Pengaturan) serta pilihan **Kepribadian** independen (`Raiden Ei`, `Raiden Makoto`, `Raiden Shogun`).
@@ -84,7 +84,7 @@ Seluruh model pada `character_config.yaml` telah melalui benchmark langsung (pro
 
 ## 🔐 Pengaturan API Key
 
-**API key disimpan di `character_config.yaml`** Sistem membaca API key dari salah satu dari dua sumber lokal berikut (prioritas tertinggi di atas):
+API key **tidak disimpan** di `character_config.yaml` (yang hanya berisi placeholder `${...}` agar aman di-push ke GitHub). Sistem membaca API key dari salah satu dari dua sumber lokal berikut (prioritas tertinggi di atas):
 
 ### Opsi 1 — File Lokal `character_config.local.yaml` *(Direkomendasikan)*
 1. Salin template [`character_config.local.example.yaml`](character_config.local.example.yaml) menjadi `character_config.local.yaml`:
