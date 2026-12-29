@@ -10,7 +10,8 @@ DEFAULT_URL = "http://127.0.0.1:9880"
 def _payload(text, voice_id='shogun', style='neutral', speed=1.0):
     profile = voice_profile(voice_id)
     preset = STYLES.get(style, STYLES['neutral'])
-    styled = profile.get('style_references', {}).get(style, {})
+    refs = profile.get('style_references')
+    styled = refs.get(style, {}) if isinstance(refs, dict) else {}
     profile = {**profile, **styled}
     ref = root_path(profile.get("ref_audio_path", ""))
     if not ref.is_file():

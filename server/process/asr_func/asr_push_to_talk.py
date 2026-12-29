@@ -16,9 +16,9 @@ def _stub_av():
     def _unavailable(*args, **kwargs):
         raise RuntimeError("PyAV unavailable on this system (blocked by Windows policy). Only decoded audio (wav) is supported.")
 
-    stub.open = _unavailable
+    setattr(stub, "open", _unavailable)
     logging = types.ModuleType("av.logging")
-    stub.logging = logging
+    setattr(stub, "logging", logging)
     sys.modules["av"] = stub
     sys.modules["av.logging"] = logging
 

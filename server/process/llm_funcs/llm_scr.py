@@ -1,8 +1,10 @@
 import asyncio
+from collections.abc import AsyncIterator
 import json
 import logging
 import re
 import time
+from typing import Any
 import uuid
 from datetime import datetime, timezone, timedelta
 
@@ -30,10 +32,10 @@ preferred_name = CONFIG.get('conversation', {}).get('preferred_provider', '')
 if preferred_name:
     PROVIDERS.sort(key=lambda p: p.get('name') != preferred_name)
 
-_clients = {}
-_cooldowns = {}
+_clients: dict[str, httpx.AsyncClient] = {}
+_cooldowns: dict[str, float] = {}
 _turn_count = 0
-_memory_task = None
+_memory_task: asyncio.Task[None] | None = None
 _conversation_lock = asyncio.Lock()
 _JA_SCRIPT_RE = re.compile(r'[\u3040-\u30ff\u4e00-\u9fff]')
 _THINK_BLOCK_RE = re.compile(r'<think>.*?(?:</think>|$)', re.I | re.S)
@@ -192,9 +194,13 @@ async def warmup_providers():
             log.info('provider_warmup_skipped provider=%s error=%s', provider.get('name'), type(exc).__name__)
 
 
+def _provider_key(provider) -> str:
+    return str(provider.get('name') or provider['model'])
+
+
 def provider_status():
     now = time.monotonic()
-    ready = [p for p in PROVIDERS if _cooldowns.get(p.get('name'), 0) <= now]
+    ready = [p for p in PROVIDERS if _cooldowns.get(_provider_key(p), 0.0) <= now]
     primary = (ready[0] if ready else PROVIDERS[0]) if PROVIDERS else None
     return {
         'primary': primary.get('name') if primary else None,
@@ -256,7 +262,7 @@ async def _learn(provider, messages):
         log.info('memory_update_skipped error=%s', type(exc).__name__)
 
 
-async def stream_response(user_input, persona='shogun', turn_id=None):
+async def stream_response(user_input, persona='shogun', turn_id=None) -> AsyncIterator[dict[str, Any]]:
     global _turn_count, _memory_task
     if not isinstance(user_input, str) or not user_input.strip():
         raise ValueError('Pesan tidak boleh kosong.')
@@ -269,8 +275,8 @@ async def stream_response(user_input, persona='shogun', turn_id=None):
         plan = reply_plan(user_input, context)
         messages = [_system_message(persona, plan)] + [{'role': m['role'], 'content': m['content']} for m in context]
         messages.append({'role': 'user', 'content': user_input.strip()})
-        raw = ''
-        selected = None
+        raw: str = ''
+        selected: dict[str, Any] | None = None
         completed = False
         conv_cfg = CONFIG.get('conversation', {})
         deadline = time.monotonic() + float(conv_cfg.get('deadline_seconds', 18))
@@ -281,7 +287,7 @@ async def stream_response(user_input, persona='shogun', turn_id=None):
             else conv_cfg.get('attempt_timeout_seconds', 9.0)
         )
         now = time.monotonic()
-        ordered = sorted(PROVIDERS, key=lambda p: _cooldowns.get(p.get('name'), 0) > now)
+        ordered = sorted(PROVIDERS, key=lambda p: _cooldowns.get(_provider_key(p), 0.0) > now)
         try:
             for provider in ordered:
                 try:
@@ -331,7 +337,7 @@ async def stream_response(user_input, persona='shogun', turn_id=None):
                     if not _is_valid_spoken_ja(parsed['spoken_ja']):
                         raise RuntimeError('Format jawaban provider tidak valid.')
                     completed = True
-                    _cooldowns.pop(provider.get('name'), None)
+                    _cooldowns.pop(_provider_key(provider), None)
                     ttft_ms = round(((first_content_at or time.monotonic()) - started_attempt) * 1000)
                     total_ms = round((time.monotonic() - started_attempt) * 1000)
                     log.info(
@@ -346,7 +352,7 @@ async def stream_response(user_input, persona='shogun', turn_id=None):
                     raise
                 except Exception as exc:
                     cooldown = _cooldown_seconds(exc)
-                    _cooldowns[provider.get('name')] = time.monotonic() + cooldown
+                    _cooldowns[_provider_key(provider)] = time.monotonic() + cooldown
                     status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else ''
                     log.warning(
                         'provider_failed provider=%s model=%s error=%s status=%s cooldown=%ds',
@@ -366,9 +372,10 @@ async def stream_response(user_input, persona='shogun', turn_id=None):
             if _turn_count % MEMORY_EVERY == 0 and (not _memory_task or _memory_task.done()):
                 learner = selected or PROVIDERS[0]
                 _memory_task = asyncio.create_task(_learn(learner, messages + [{'role': 'assistant', 'content': raw}]))
-            yield {'done': True, 'reply': parse_reply(raw), 'provider': selected.get('name')}
+            selected_name = selected.get('name') if selected else None
+            yield {'done': True, 'reply': parse_reply(raw), 'provider': selected_name}
         finally:
-            if raw and not completed and _is_valid_spoken_ja(parse_reply(raw)['spoken_ja']):
+            if len(raw) > 0 and not completed and _is_valid_spoken_ja(parse_reply(raw)['spoken_ja']):
                 STORE.append_turn(user_input.strip(), raw, turn_id, revision, interrupted=True)
 
 

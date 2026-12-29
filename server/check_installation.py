@@ -4,13 +4,14 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from typing import Any
 
 from config import ROOT, api_key_is_set, root_path
 from voices import profiles
 
 
 def check():
-    checks = []
+    checks: list[dict[str, Any]] = []
     for module in ['fastapi', 'uvicorn', 'httpx', 'numpy', 'scipy', 'soundfile', 'sounddevice', 'pykakasi', 'psutil']:
         try:
             importlib.import_module(module)
@@ -52,6 +53,6 @@ if __name__ == '__main__':
         print(json.dumps(result, ensure_ascii=True, indent=2))
     else:
         for item in result['checks']:
-            print(('OK   ' if item['ok'] else 'FAIL ') + item['check'])
+            print(('OK   ' if item['ok'] else 'FAIL ') + str(item['check']))
         print('Pemeriksaan instalasi lulus.' if result['ok'] else 'Ada komponen yang perlu diperbaiki.')
     sys.exit(0 if result['ok'] else 1)

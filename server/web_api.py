@@ -9,7 +9,7 @@ import uuid
 from collections import OrderedDict
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 import numpy as np
@@ -31,10 +31,10 @@ AUDIO_TTL = 180
 AUDIO_CACHE = OrderedDict()
 TURNS = {}
 SPEECH_QUEUE = asyncio.Queue(maxsize=24)
-_whisper = None
+_whisper: Any = None
 _asr_lock = asyncio.Lock()
-_http = None
-_health_cache = (0, False)
+_http: httpx.AsyncClient | None = None
+_health_cache = (0.0, False)
 _engine_busy = False
 
 
@@ -67,11 +67,12 @@ def prune_audio():
 async def probe_engine():
     global _health_cache
     ready = False
-    try:
-        response = await _http.get(CONFIG.get('sovits', {}).get('url', 'http://127.0.0.1:9880').rstrip('/') + '/openapi.json', timeout=1)
-        ready = response.status_code == 200 and '/tts' in response.json().get('paths', {})
-    except Exception:
-        pass
+    if _http is not None:
+        try:
+            response = await _http.get(CONFIG.get('sovits', {}).get('url', 'http://127.0.0.1:9880').rstrip('/') + '/openapi.json', timeout=1)
+            ready = response.status_code == 200 and '/tts' in response.json().get('paths', {})
+        except Exception:
+            pass
     _health_cache = (time.monotonic(), ready)
 
 
@@ -98,6 +99,8 @@ async def speech_worker():
             started = time.monotonic()
             payload = _payload(text, voice_id=voice, style=style, speed=speed)
             _engine_busy = True
+            if _http is None:
+                raise RuntimeError('HTTP client suara belum siap.')
             for attempt in range(3):
                 response = await _http.post(_tts_url(), json=payload, timeout=httpx.Timeout(60, connect=3))
                 response.raise_for_status()
@@ -243,7 +246,7 @@ def check_voice(voice):
 async def produce_turn(turn, body):
     futures = []
     spoken_count = 0
-    final = None
+    final: dict[str, Any] | None = None
 
     async def queue_speech(text, style):
         if body.muted or not text.strip():
@@ -269,9 +272,11 @@ async def produce_turn(turn, body):
             if turn.cancelled:
                 return
             if event.get('done'):
-                final = event['reply']
-                turn.result = {**final, 'provider': event.get('provider')}
-                turn.emit('reply', turn.result)
+                reply = event.get('reply')
+                if isinstance(reply, dict):
+                    final = reply
+                    turn.result = {**final, 'provider': event.get('provider')}
+                    turn.emit('reply', turn.result)
                 continue
             parsed = llm_scr.parse_reply(event['raw'])
             jp = parsed['spoken_ja']
@@ -426,7 +431,7 @@ def transcribe_bytes(audio):
             from math import gcd
             divisor = gcd(sr, 16000)
             data = resample_poly(data, 16000 // divisor, sr // divisor).astype('float32')
-    except (ValueError, RuntimeError, sf.LibsndfileError) as exc:
+    except (ValueError, RuntimeError) as exc:
         raise ValueError('Audio tidak dapat dibaca. Rekam ulang dalam format WAV.') from exc
     return transcribe_array(get_whisper(), data)
 

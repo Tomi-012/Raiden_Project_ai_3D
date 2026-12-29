@@ -1,0 +1,13 @@
+project-includes = ["server", "tests"]
+project-excludes = [
+    ".runtime/**",
+    ".venv/**",
+    "GPT-SoVITS/**",
+    "backups/**",
+    "**/__pycache__/**",
+]
+search-path = ["server", "."]
+fallback-python-interpreter-name = "py"
+
+[errors]
+untyped-import = false

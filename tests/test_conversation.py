@@ -20,7 +20,6 @@ from voices import kana_vowel_sequence, voice_profile
 from process.llm_funcs import llm_scr as llm
 import web_api as api
 
-
 def wav():
     out = io.BytesIO()
     sf.write(out, np.sin(np.arange(8000) * .1).astype('float32') * .1, 16000, format='WAV')
@@ -108,7 +107,8 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         for p in self.patches: p.start()
         self.life = api.app.router.lifespan_context(api.app)
         await self.life.__aenter__()
-        await api._http.aclose()
+        if api._http is not None:
+            await api._http.aclose()
         async def engine(request):
             if request.method == 'GET':
                 return httpx.Response(200, json={'paths': {'/tts': {}}})
@@ -184,6 +184,7 @@ class APITests(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(.01)
             second = await api.start_turn(api.ChatInput(text='two', client_id='same', muted=True))
             self.assertTrue(first.cancelled)
+            assert first.task is not None
             self.assertTrue(first.task.done())
             self.assertFalse(second.cancelled)
             await api.cancel_turn(second)
@@ -197,7 +198,8 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(any(item['turn_id'] == turn.id for item in api.AUDIO_CACHE.values()))
 
     async def test_bad_engine_status_is_not_healthy(self):
-        await api._http.aclose()
+        if api._http is not None:
+            await api._http.aclose()
         api._http = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
         await api.probe_engine()
         result = await api.health()
@@ -257,7 +259,8 @@ class APITests(unittest.IsolatedAsyncioTestCase):
             payload = json.loads(request.content)
             attempts.append(payload)
             return httpx.Response(200, content=silence.getvalue() if len(attempts) == 1 else wav())
-        await api._http.aclose()
+        if api._http is not None:
+            await api._http.aclose()
         api._http = httpx.AsyncClient(transport=httpx.MockTransport(synth))
         with patch.object(llm, 'stream_response', self.reply):
             response = await self.client.post('/api/chat/stream', json={'text': 'test'})
