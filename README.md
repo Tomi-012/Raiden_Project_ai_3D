@@ -3,7 +3,7 @@
 Companion AI 3D lokal berbasis **Three.js + VRM**, percakapan **suara Jepang autentik** (**Raiden Ei**, **Raiden Makoto**, dan **Raiden Shogun**), **subtitle Indonesia tersinkronisasi audio**, **input suara mikrofon (Whisper ASR)**, **gerakan tubuh penuh yang hidup**, serta **routing LLM super cepat tanpa mode thinking** dengan rantai fallback otomatis lintas **GLM Coding Plan** dan **9router**.
 
 <p align="center">
-  <img src="docs/screenshots/app-desktop.png" alt="Tampilan Utama Raiden AI 3D Companion" width="100%" />
+  <img src="docs/screenshots/raiden-demo.gif" alt="Demo Animasi Live Raiden AI 3D Companion" width="100%" />
 </p>
 
 <p align="center">
@@ -17,11 +17,11 @@ Companion AI 3D lokal berbasis **Three.js + VRM**, percakapan **suara Jepang aut
 
 ---
 
-## 🖼️ Galeri Tampilan Aplikasi
+## 🖼️ Galeri & Demo Live Aplikasi
 
-| Percakapan Live + Subtitle Tersinkronisasi | Panel Pengaturan Suara, Kepribadian & Avatar | Tampilan Mobile Responsif |
+| Percakapan Live + Gestur & Subtitle Tersinkronisasi | Panel Pengaturan Suara, Kepribadian & Avatar | Tampilan Mobile Responsif |
 | :---: | :---: | :---: |
-| ![Live Speaking](docs/motion-2026-11-03/live-speaking-pose.jpg) | ![Settings Panel](docs/audit-2026-11-03/settings-makoto.jpg) | ![Mobile View](docs/motion-2026-11-03/mobile-320.jpg) |
+| ![Live Speaking Gesture](docs/screenshots/raiden-speaking.gif) | ![Settings Panel](docs/screenshots/settings-panel.png) | ![Mobile View](docs/motion-2026-11-03/mobile-320.jpg) |
 
 ---
 
@@ -39,9 +39,10 @@ Companion AI 3D lokal berbasis **Three.js + VRM**, percakapan **suara Jepang aut
 - **🔊 Sinkronisasi Penuh Teks & Suara (Zero Delay Gap)**
   - Frasa Jepang pertama langsung masuk sintesis GPT-SoVITS begitu selesai di-stream (audio pertama siap dalam **~1,9–3,3 detik** di GPU CUDA).
   - Di browser, kemunculan teks Jepang & terjemahan Indonesia terkunci ke `audioContext.currentTime / buffer.duration` (60 fps) bersama **lip-sync viseme vokal Jepang** dan klip berikutnya sudah di-decode paralel di background.
-- **💃 Gerakan Avatar 3D Hidup (`NaturalMotion`)**
-  - Napas dada/bahu alami, perpindahan tumpuan pinggul dengan **analytical 2-bone leg IK** agar kedua kaki tetap menapak lantai (`drift < 0,001 mm`), lirikan mata, kedipan mata (*termasuk double-blink*), serta pose mikro idle agar karakter tidak pernah berdiri kaku seperti patung.
-  - Pose khusus **mendengarkan** (condong perhatian + anggukan), **berpikir** (miring kepala + tangan terangkat lembut), dan **berbicara** (gestur satu/dua tangan mengikuti energi volume suara) dengan transisi *critically-damped spring* yang halus tanpa patah.
+- **💃 Animasi 3D `.vrma` Otomatis + Gerakan Alami (`NaturalMotion`)**
+  - **Animasi `.vrma` aktif secara default**: menyapa langsung saat aplikasi dibuka (`hello_wave.vrma`), lalu menjalankan **Rotasi animasi otomatis** setiap ~4,5 detik saat diam (`loop_1.vrma`, `loop_3.vrma`, `loop_6.vrma`, `blow_a_kiss.vrma`) dan otomatis melakukan *crossfade* mulus saat percakapan dimulai. Tersedia juga pemilih manual di **Pengaturan → Avatar → Gerakan** (mode *loop* otomatis untuk `loop_*` / `Idle.vrma`).
+  - **`NaturalMotion` hidup di setiap jeda & percakapan**: napas dada/bahu alami, perpindahan tumpuan pinggul dengan **analytical 2-bone leg IK** agar kedua kaki tetap menapak lantai (`drift < 0,001 mm`), lirikan mata, kedipan mata (*termasuk double-blink*), serta pose mikro idle agar karakter tidak pernah berdiri kaku seperti patung.
+  - Pose khusus **mendengarkan** (condong perhatian + anggukan), **berpikir** (miring kepala + tangan terangkat lembut), dan **berbicara** (gestur satu/dua tangan mengikuti energi volume suara) dengan transisi *critically-damped spring* yang halus tanpa patah. Opsi **Kurangi gerakan avatar** bersifat *opt-in* di Pengaturan sehingga tidak terblokir otomatis oleh pengaturan animasi desktop Windows.
 - **🎤 Percakapan Suara 2 Arah (Hands-Free)**
   - Transkripsi lokal cepat dengan `faster-whisper` (`base`, `int8`, `vad_filter`).
   - Deteksi jeda bicara (VAD `850ms`) + mode **Lanjut mendengarkan** (`350ms` setelah karakter selesai bicara) + dukungan **barge-in / sela bicara** kapan saja.
@@ -140,7 +141,7 @@ Untuk menghentikan semua proses milik aplikasi secara aman:
 - **Sela Bicara (*Barge-in*)**: Klik **Hentikan**, kirim pesan baru, atau tekan mikrofon kapan saja — balasan dan audio lama langsung dibatalkan bersih.
 - **Ganti Suara Cepat**: Gunakan dropdown di pojok kanan atas (**Raiden Ei** / **Raiden Makoto** / **Raiden Shogun**) atau lewat **Pengaturan → Suara Jepang**.
 - **Kontrol Kamera 3D**: Drag untuk memutar kamera, scroll untuk zoom, atau pilih framing **Seluruh tubuh / Dekat** di Pengaturan.
-- **Pratinjau Gerakan & Intensitas**: Buka **Pengaturan → Avatar → Pratinjau gerakan** untuk melihat demo gestur mendengarkan, berpikir, dan berbicara.
+- **Animasi `.vrma` & Pratinjau Gerakan**: Secara default, avatar menyapa (`hello_wave.vrma`) lalu memutar rotasi animasi `.vrma` otomatis saat diam. Buka **Pengaturan → Avatar → Gerakan** untuk memilih animasi tertentu atau **Pratinjau gerakan** untuk demo gestur mendengarkan, berpikir, dan berbicara.
 
 ---
 

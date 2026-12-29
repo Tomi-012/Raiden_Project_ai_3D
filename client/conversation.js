@@ -521,7 +521,7 @@ export function initConversation(avatar) {
   });
   $('framing-select').value=settings.framing||'full';$('framing-select').addEventListener('change',event=>{settings.framing=event.target.value;avatar.framing(settings.framing);save();});
   $('quality-select').value=settings.quality;$('quality-select').addEventListener('change',event=>{settings.quality=event.target.value;avatar.quality(settings.quality);save();});
-  $('reduced-motion').checked=settings.reducedMotion??matchMedia('(prefers-reduced-motion: reduce)').matches;$('reduced-motion').addEventListener('change',event=>{settings.reducedMotion=event.target.checked;avatar.reducedMotion(settings.reducedMotion);save();});
+  $('reduced-motion').checked=Boolean(settings.reducedMotion);$('reduced-motion').addEventListener('change',event=>{settings.reducedMotion=event.target.checked;avatar.reducedMotion(settings.reducedMotion);save();});
   $('clear-history').addEventListener('click',async()=>{if(!confirm('Hapus riwayat percakapan? Ingatan yang disimpan tetap ada.'))return;interrupt();try{await request('/api/history/clear',{method:'POST'});await history();showCaptions('','');}catch(error){notice(error.message,false);}});
   $('memory-form').addEventListener('submit',async event=>{event.preventDefault();const content=$('memory-input').value.trim();if(!content)return;try{await request('/api/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content})});$('memory-input').value='';await history();}catch(error){notice(error.message,false);}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(continuousTimer);if(recording)interrupt();}});

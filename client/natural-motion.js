@@ -36,13 +36,13 @@ export class NaturalMotion {
     this.time = 0;
     this.state = 'idle';
     this.style = 'neutral';
-    this.nextPosture = 1.6;
-    this.nextGlance = 2.0;
-    this.nextResponse = 3.2;
-    this.nextIdleAction = 1.4;
+    this.nextPosture = 1.2;
+    this.nextGlance = 1.5;
+    this.nextResponse = 2.6;
+    this.nextIdleAction = 0.8;
     this.idleActionIndex = 0;
-    this.weightTarget = 0.35;
-    this.turnTarget = 0.025;
+    this.weightTarget = 0.55;
+    this.turnTarget = 0.04;
     this.glanceX = 0;
     this.glanceY = 0;
     this.glanceUntil = 0;
@@ -204,10 +204,10 @@ export class NaturalMotion {
     if (!reducedMotion && isIdle && !this.gesture && !this.idleAction && this.time > this.nextIdleAction) {
       const hand = this.lastHand === 'left' ? 'right' : 'left';
       this.lastHand = hand;
-      const cycle = ['poise', 'curious_tilt', 'gentle_both'];
+      const cycle = ['poise', 'gentle_both', 'curious_tilt'];
       const kind = cycle[this.idleActionIndex++ % cycle.length];
-      this.idleAction = { kind, hand, start: this.time, duration: 2.6 + this.random() * 0.9 };
-      this.nextIdleAction = this.time + 3.4 + this.random() * 1.6;
+      this.idleAction = { kind, hand, start: this.time, duration: 2.8 + this.random() * 0.9 };
+      this.nextIdleAction = this.time + 3.0 + this.random() * 1.4;
     }
     let idleEnv = 0;
     if (this.idleAction) {
@@ -305,21 +305,21 @@ export class NaturalMotion {
       const thinkArm = isRight ? thinkW : thinkW * 0.16;
       const speechPulse = talking * volume * Math.sin(this.time * 4.1 + (isRight ? 0 : 1.7)) * 0.048;
 
-      const loose = Math.sin(this.time * 0.82 + (side === 'left' ? 0.2 : 2.1));
-      const baseElbow = 0.075 + 0.028 * loose + 0.015 * gentleWave;
-      const liftTarget = handGesture * (g?.kind === 'reassure' ? 0.28 : g?.kind === 'question' ? 0.32 : 0.36)
-        + thinkArm * 0.22
-        + idlePoise * 0.18
-        + listenW * 0.05
-        + 0.028 + loose * 0.022;
-      const bendTarget = handGesture * (g?.kind === 'reassure' ? 0.98 : 0.90)
-        + thinkArm * 0.72
-        + idlePoise * 0.56
-        + listenW * 0.12
-        + talking * 0.10
+      const loose = Math.sin(this.time * 0.88 + (side === 'left' ? 0.2 : 2.1));
+      const baseElbow = (isRight ? 0.14 : 0.11) + 0.036 * loose + 0.020 * gentleWave;
+      const liftTarget = handGesture * (g?.kind === 'reassure' ? 0.30 : g?.kind === 'question' ? 0.34 : 0.38)
+        + thinkArm * 0.24
+        + idlePoise * 0.26
+        + listenW * 0.06
+        + 0.042 + loose * 0.026;
+      const bendTarget = handGesture * (g?.kind === 'reassure' ? 1.02 : 0.94)
+        + thinkArm * 0.76
+        + idlePoise * 0.74
+        + listenW * 0.14
+        + talking * 0.12
         + baseElbow;
-      const lift = this.channels[isRight ? 'liftR' : 'liftL'].step(liftTarget, dt, 5.2);
-      const bend = this.channels[isRight ? 'bendR' : 'bendL'].step(bendTarget, dt, 5.2);
+      const lift = this.channels[isRight ? 'liftR' : 'liftL'].step(liftTarget, dt, 4.8);
+      const bend = this.channels[isRight ? 'bendR' : 'bendL'].step(bendTarget, dt, 4.8);
 
       this.pose(
         side + 'Shoulder',

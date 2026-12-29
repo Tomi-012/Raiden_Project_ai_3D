@@ -1,5 +1,5 @@
-import { NaturalMotion, MOTION_BONES } from './natural-motion.js?v=36';
-import { initConversation, loadSettings } from './conversation.js?v=36';
+import { NaturalMotion, MOTION_BONES } from './natural-motion.js?v=40';
+import { initConversation, loadSettings } from './conversation.js?v=40';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
@@ -26,7 +26,7 @@ let lastMotionSample = 0;
 let speechEnergy = 0;
 const faceWeights = { happy: 0, relaxed: 0, sad: 0 };
 const preferences = loadSettings();
-let reducedMotion = preferences.reducedMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+let reducedMotion = Boolean(preferences.reducedMotion);
 let renderQuality = preferences.quality || 'balanced';
 let lastRender = 0;
 let avatarBounds = null;
@@ -284,7 +284,7 @@ function loadVRM(url, revoke = false) {
 // --- Animations (VRMA native + FBX Mixamo retarget) + auto-rotate ---
 let animationFiles = [];
 let currentAnim = null;
-let autoMode = false;
+let autoMode = true;
 let autoIndex = 0;
 let mode = 'idle';          // 'greeting' | 'anim' | 'idle' | 'speech' | 'manual'
 let greeted = false;
@@ -292,7 +292,7 @@ let idleGap = 0;
 let pendingEnd = null;
 const GREETING_FILE = 'hello_wave.vrma';
 const IDLE_FILE = 'Idle.vrma';
-const AUTO_IDLE_SEC = 10;
+const AUTO_IDLE_SEC = 4.5;
 const FADE_SEC = 0.8;
 
 const MIXAMO_MAP = {
@@ -441,7 +441,7 @@ async function playVRMA(name, opts = {}) {
   }
 }
 
-// Auto state machine: idle 10s -> play anim once -> idle 10s -> next ... (greeting & idle excluded)
+// Auto state machine: idle 4.5s -> play anim once -> idle 4.5s -> next ... (greeting & idle excluded)
 function autoPlaylist() {
   return animationFiles.filter((f) => f !== GREETING_FILE && f !== IDLE_FILE);
 }
@@ -604,9 +604,11 @@ async function initModels() {
     if (!response.ok) throw new Error('Daftar model belum tersedia');
     const data = await response.json();
     animationFiles = data.animations || [];
-    animSelect.replaceChildren(new Option('Gerakan alami', 'natural'), new Option('Rotasi animasi otomatis', 'auto'));
+    animSelect.replaceChildren(new Option('Rotasi animasi otomatis', 'auto'), new Option('Gerakan alami saja', 'natural'));
     for (const name of animationFiles) animSelect.add(new Option(name.replace('.vrma', '').replaceAll('_', ' '), name));
-    autoMode = false;
+    const savedAnim = preferences.animMode === 'natural' ? 'natural' : 'auto';
+    animSelect.value = savedAnim;
+    autoMode = savedAnim === 'auto';
     select.replaceChildren();
     for (const name of data.models) select.add(new Option(name.includes('raiden') ? 'Raiden' : 'Avatar ' + name.replace('.vrm', '').slice(-6), name));
     select.value = data.preferred;
@@ -681,8 +683,16 @@ document.getElementById('anim-select').addEventListener('change', event => {
   autoMode = value === 'auto';
   idleGap = 0;
   mode = value === 'natural' || value === 'auto' ? 'idle' : 'manual';
-  if (mode === 'idle') { ++animationGeneration; fadeOutAllAnims(); currentAnim = null; }
-  else playVRMA(value, { once: true, onEnd: () => { mode = 'idle'; currentAnim = null; } });
+  if (mode === 'idle') {
+    preferences.animMode = value;
+    try { localStorage.setItem('raiden.settings', JSON.stringify({ ...loadSettings(), animMode: value })); } catch {}
+    ++animationGeneration;
+    fadeOutAllAnims();
+    currentAnim = null;
+  } else {
+    const loopClip = /^(loop|idle)/i.test(value);
+    playVRMA(value, { once: !loopClip, onEnd: loopClip ? null : () => { mode = 'idle'; currentAnim = null; } });
+  }
 });
 document.getElementById('load-retry').addEventListener('click', initModels);
 
