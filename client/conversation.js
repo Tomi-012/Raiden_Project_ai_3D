@@ -3,9 +3,21 @@ export function loadSettings() {
   try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; }
 }
 
+function sliceByWordBoundary(text, targetChars) {
+  if (!text) return '';
+  if (targetChars >= text.length) return text;
+  if (targetChars <= 0) return '';
+  const cut = Math.floor(targetChars);
+  const nextSpace = text.indexOf(' ', cut);
+  if (nextSpace !== -1 && nextSpace - cut <= 10) return text.slice(0, nextSpace);
+  const prevSpace = text.lastIndexOf(' ', cut);
+  if (prevSpace > 0 && cut - prevSpace <= 12) return text.slice(0, prevSpace);
+  return text.slice(0, cut);
+}
+
 export function initConversation(avatar) {
   const $ = id => document.getElementById(id);
-  const settings = { voice: 'shogun', persona: 'shogun', speed: 1, sound: true, continuous: false, quality: 'balanced', ...loadSettings() };
+  const settings = { voice: 'ei', persona: 'ei', speed: 1, sound: true, continuous: false, quality: 'balanced', ...loadSettings() };
   const clientId = crypto.randomUUID();
   let epoch = 0, activeTurn = null, controller = null, state = 'idle';
   let ctx = null, source = null, sourceDone = null, audioQueue = [], pumping = false, networkDone = true;
@@ -14,8 +26,20 @@ export function initConversation(avatar) {
   let lastText = '', continuousTimer = null, finalReply = null;
   let playbackCount = 0, speechStartedAt = 0;
   let motionPreviewTimer = null;
+  let captionSyncFrame = null;
+  let latestText = { spoken_ja: '', subtitle_id: '' };
+  let turnHadSpeech = false, turnAudioFailed = false;
+  let revealedJpPrefix = '';
   const captions = { jp: '', id: '' };
-  const labels = { idle: 'Siap mengobrol', listening: 'Mendengarkan…', transcribing: 'Mengenali ucapan…', thinking: 'Raiden sedang merespons…', synthesizing: 'Menyiapkan suara…', speaking: 'Raiden sedang bicara', error: 'Belum berhasil. Kamu bisa mencoba lagi.' };
+  const labels = {
+    idle: 'Siap mengobrol',
+    listening: 'Mendengarkan…',
+    transcribing: 'Mengenali ucapan…',
+    thinking: 'Raiden sedang merespons…',
+    synthesizing: 'Menyiapkan suara…',
+    speaking: 'Raiden sedang bicara',
+    error: 'Belum berhasil. Kamu bisa mencoba lagi.',
+  };
 
   function save() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {} }
   function setState(value) {
@@ -34,6 +58,21 @@ export function initConversation(avatar) {
     $('subtitles').textContent = jp;
     $('subtitle-id').textContent = id;
     $('caption').hidden = !jp && !id;
+    if (!$('caption').hidden) {
+      $('caption').scrollTop = $('caption').scrollHeight;
+    }
+  }
+  function stopCaptionSync() {
+    if (captionSyncFrame !== null) {
+      cancelAnimationFrame(captionSyncFrame);
+      captionSyncFrame = null;
+    }
+  }
+  function syncVoiceSelectors(value) {
+    for (const id of ['voice-select', 'quick-voice']) {
+      const el = $(id);
+      if (el && [...el.options].some(v => v.value === value && !v.disabled)) el.value = value;
+    }
   }
   async function request(url, options = {}) {
     const response = await fetch(url, { signal: AbortSignal.timeout(15000), ...options });
@@ -49,6 +88,7 @@ export function initConversation(avatar) {
   }
   async function unlock() { const context = audioContext(); if (context.state === 'suspended') await context.resume(); }
   function stopPlayback() {
+    stopCaptionSync();
     audioQueue = [];
     if (source) { source.onended = null; try { source.stop(); } catch {} source.disconnect(); source = null; }
     sourceDone?.(); sourceDone = null;
@@ -80,13 +120,55 @@ export function initConversation(avatar) {
   }
   function finishIfReady(token) {
     if (token !== epoch || !networkDone || source || audioQueue.length || pumping) return;
+    stopCaptionSync();
     avatar.audioStop();
     if (finalReply) showCaptions(finalReply.spoken_ja, finalReply.subtitle_id);
+    else if (latestText.spoken_ja || latestText.subtitle_id) showCaptions(latestText.spoken_ja, latestText.subtitle_id);
     setState('idle');
     if (settings.continuous && !document.hidden && !recording && !listeningRequested && !['settings-dialog','history-dialog'].some(id => $(id).open)) {
       continuousTimer = setTimeout(() => { if (token === epoch) startRecording(); }, 350);
     }
   }
+
+  function startSyncedCaptionReveal(token, context, startAudioTime, duration, job) {
+    stopCaptionSync();
+    const clipText = job.spoken_ja || '';
+    const prevPrefix = revealedJpPrefix;
+    const clipStartPos = typeof job.jp_start === 'number' ? job.jp_start : prevPrefix.length;
+    const safeDuration = Math.max(0.18, Number(duration) || Number(job.duration) || 1);
+
+    function tick() {
+      if (token !== epoch || !source) { captionSyncFrame = null; return; }
+      const elapsed = Math.max(0, context.currentTime - startAudioTime);
+      // Slight 40ms visual lead feels completely natural with spoken audio & lip-sync
+      const progress = Math.min(1, (elapsed + 0.04) / safeDuration);
+      const visibleClipChars = Math.max(1, Math.ceil(clipText.length * progress));
+      const fullJpSource = finalReply?.spoken_ja || latestText.spoken_ja || '';
+      let visibleJp;
+      if (fullJpSource && clipStartPos + clipText.length <= fullJpSource.length + 2) {
+        const endIdx = Math.min(fullJpSource.length, clipStartPos + visibleClipChars);
+        visibleJp = fullJpSource.slice(0, endIdx);
+      } else {
+        visibleJp = prevPrefix + clipText.slice(0, visibleClipChars);
+      }
+
+      const fullIdSource = finalReply?.subtitle_id || latestText.subtitle_id || '';
+      let visibleId = '';
+      if (fullIdSource) {
+        const totalJpLen = Math.max(fullJpSource.length, prevPrefix.length + clipText.length, 1);
+        const jpRatio = Math.min(1, visibleJp.length / totalJpLen);
+        visibleId = jpRatio >= 0.995 ? fullIdSource : sliceByWordBoundary(fullIdSource, fullIdSource.length * jpRatio);
+      }
+      showCaptions(visibleJp, visibleId);
+      if (progress < 1) {
+        captionSyncFrame = requestAnimationFrame(tick);
+      } else {
+        captionSyncFrame = null;
+      }
+    }
+    tick();
+  }
+
   async function pump(token) {
     if (pumping) return;
     pumping = true;
@@ -104,21 +186,40 @@ export function initConversation(avatar) {
         source = node;
         ++playbackCount;
         speechStartedAt = performance.now();
-        showCaptions(job.spoken_ja, captions.id);
+        const clipAudioStart = context.currentTime;
         setState('speaking');
         avatar.audioStart({ ctx: context, analyser, source: node, buffer, visemes: job.visemes, style: job.style, gesture: job.gesture });
+        startSyncedCaptionReveal(token, context, clipAudioStart, buffer.duration, job);
         await new Promise(resolve => {
           sourceDone = resolve;
           node.onended = resolve;
           node.start();
         });
+        stopCaptionSync();
         node.disconnect(); analyser.disconnect();
         if (token !== epoch) break;
+        // Lock completed clip text cleanly so there is zero flicker between consecutive clips
+        const fullJpSource = finalReply?.spoken_ja || latestText.spoken_ja || '';
+        const endPos = typeof job.jp_end === 'number' ? Math.min(fullJpSource.length, job.jp_end) : 0;
+        revealedJpPrefix = endPos > revealedJpPrefix.length ? fullJpSource.slice(0, endPos) : (revealedJpPrefix + (job.spoken_ja || ''));
+        const fullIdSource = finalReply?.subtitle_id || latestText.subtitle_id || '';
+        if (fullIdSource) {
+          const totalJpLen = Math.max(fullJpSource.length, revealedJpPrefix.length, 1);
+          const ratio = Math.min(1, revealedJpPrefix.length / totalJpLen);
+          showCaptions(revealedJpPrefix, ratio >= 0.995 ? fullIdSource : sliceByWordBoundary(fullIdSource, fullIdSource.length * ratio));
+        } else {
+          showCaptions(revealedJpPrefix, captions.id);
+        }
         source = null; sourceDone = null;
         avatar.audioStop();
       }
     } catch (error) {
-      if (token === epoch) notice('Audio belum bisa diputar. Balasan teks tetap tersedia.', false);
+      if (token === epoch) {
+        turnAudioFailed = true;
+        if (finalReply) showCaptions(finalReply.spoken_ja, finalReply.subtitle_id);
+        else if (latestText.spoken_ja || latestText.subtitle_id) showCaptions(latestText.spoken_ja, latestText.subtitle_id);
+        notice('Audio belum bisa diputar. Balasan teks tetap tersedia.', false);
+      }
     } finally {
       pumping = false;
       if (audioQueue.length) pump(epoch);
@@ -126,13 +227,22 @@ export function initConversation(avatar) {
     }
   }
   function queueAudio(data, token) {
+    turnHadSpeech = true;
     const prepared = (async () => {
       const response = await fetch(data.audio_url, { signal: controller?.signal || AbortSignal.timeout(15000) });
       if (!response.ok) throw new Error('Audio kedaluwarsa');
       const bytes = await response.arrayBuffer();
       if (token !== epoch) return null;
       return audioContext().decodeAudioData(bytes);
-    })().catch(() => { if (token === epoch) notice('Satu bagian suara belum berhasil dimuat.', false); return null; });
+    })().catch(() => {
+      if (token === epoch) {
+        turnAudioFailed = true;
+        if (finalReply) showCaptions(finalReply.spoken_ja, finalReply.subtitle_id);
+        else if (latestText.spoken_ja || latestText.subtitle_id) showCaptions(latestText.spoken_ja, latestText.subtitle_id);
+        notice('Satu bagian suara belum berhasil dimuat.', false);
+      }
+      return null;
+    });
     audioQueue.push({ ...data, prepared });
     pump(token);
   }
@@ -143,6 +253,10 @@ export function initConversation(avatar) {
     const token = epoch;
     lastText = text.trim();
     finalReply = null;
+    latestText = { spoken_ja: '', subtitle_id: '' };
+    turnHadSpeech = false;
+    turnAudioFailed = false;
+    revealedJpPrefix = '';
     $('notice').hidden = true;
     showCaptions('', '');
     setState('thinking');
@@ -177,15 +291,32 @@ export function initConversation(avatar) {
           activeTurn = data.turn_id;
           if (event === 'text' || event === 'reply') {
             if (event === 'reply') finalReply = data;
-            if (data.spoken_ja || data.subtitle_id) {
-              const jp = source ? $('subtitles').textContent : data.spoken_ja;
-              showCaptions(jp, data.subtitle_id);
+            if (data.spoken_ja) latestText.spoken_ja = data.spoken_ja;
+            if (data.subtitle_id) latestText.subtitle_id = data.subtitle_id;
+            // When voice is ON, hold caption reveal until audio playback starts so voice & text stay 100% synced.
+            // When muted or voice errored, stream text immediately.
+            if (!settings.sound || turnAudioFailed) {
+              if (latestText.spoken_ja || latestText.subtitle_id) {
+                showCaptions(latestText.spoken_ja, latestText.subtitle_id);
+              }
+            } else if (!source && !turnHadSpeech && latestText.spoken_ja && state === 'thinking') {
+              setState('synthesizing');
             }
           } else if (event === 'speech' && settings.sound) queueAudio(data, token);
           else if (event === 'state' && !source) setState(data.state);
-          else if (event === 'warning') notice(data.message, false);
-          else if (event === 'error') throw new Error(data.message);
-          else if (event === 'done') { gotDone = true; networkDone = true; }
+          else if (event === 'warning') {
+            turnAudioFailed = true;
+            if (latestText.spoken_ja || latestText.subtitle_id) showCaptions(latestText.spoken_ja, latestText.subtitle_id);
+            notice(data.message, false);
+          } else if (event === 'error') throw new Error(data.message);
+          else if (event === 'done') {
+            gotDone = true;
+            networkDone = true;
+            if (!turnHadSpeech && (finalReply || latestText.spoken_ja || latestText.subtitle_id)) {
+              const r = finalReply || latestText;
+              showCaptions(r.spoken_ja, r.subtitle_id);
+            }
+          }
         }
       }
       if (token === epoch && !gotDone) throw new Error('Koneksi balasan terputus. Coba kirim ulang.');
@@ -318,8 +449,39 @@ export function initConversation(avatar) {
     if(!memory.facts.length){const empty=document.createElement('li');empty.textContent='Belum ada fakta yang disimpan.';list.append(empty);}
   }
   async function loadVoices(){
-    try { const data=await request('/api/voices');const select=$('voice-select');select.replaceChildren();for(const voice of data.voices){const option=new Option(voice.label,voice.id);option.disabled=!voice.available;select.add(option);}if([...select.options].some(v=>v.value===settings.voice&&!v.disabled))select.value=settings.voice;else{settings.voice=data.default;select.value=data.default;save();} }
-    catch{notice('Pilihan suara belum berhasil dimuat. Periksa server.',false);}
+    try {
+      const data = await request('/api/voices');
+      const select = $('voice-select');
+      const quick = $('quick-voice');
+      select.replaceChildren();
+      if (quick) quick.replaceChildren();
+      for (const voice of data.voices) {
+        const option = new Option(voice.label, voice.id);
+        option.disabled = !voice.available;
+        select.add(option);
+        if (quick) {
+          const qOpt = new Option(voice.label.replace(' · Jepang', ''), voice.id);
+          qOpt.disabled = !voice.available;
+          quick.add(qOpt);
+        }
+      }
+      if ([...select.options].some(v => v.value === settings.voice && !v.disabled)) {
+        syncVoiceSelectors(settings.voice);
+      } else {
+        settings.voice = data.default;
+        syncVoiceSelectors(data.default);
+        save();
+      }
+    } catch {
+      notice('Pilihan suara belum berhasil dimuat. Periksa server.', false);
+    }
+  }
+
+  function handleVoiceChange(value) {
+    interrupt();
+    settings.voice = value;
+    syncVoiceSelectors(value);
+    save();
   }
 
   $('chat-form').addEventListener('submit',event=>{event.preventDefault();const text=$('chat-input').value.trim();if(text){$('chat-input').value='';send(text);}});
@@ -332,8 +494,10 @@ export function initConversation(avatar) {
   $('history-btn').addEventListener('click',()=>{$('history-dialog').showModal();history().catch(error=>notice(error.message,false));});
   document.querySelectorAll('.close-dialog').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}}));
-  $('voice-select').addEventListener('change',event=>{interrupt();settings.voice=event.target.value;save();});
-  $('persona-select').value=settings.persona;
+  $('voice-select').addEventListener('change',event=>handleVoiceChange(event.target.value));
+  $('quick-voice')?.addEventListener('change',event=>handleVoiceChange(event.target.value));
+  if ([...$('persona-select').options].some(o => o.value === settings.persona)) $('persona-select').value = settings.persona;
+  else { settings.persona = 'ei'; $('persona-select').value = 'ei'; save(); }
   $('persona-select').addEventListener('change',event=>{interrupt();settings.persona=event.target.value;save();});
   $('speed-input').value=settings.speed;
   const speedLabel=()=>{$('speed-value').textContent=Number(settings.speed).toFixed(2).replace('.',',')+'×';};speedLabel();
@@ -366,5 +530,5 @@ export function initConversation(avatar) {
   loadVoices();checkHealth();
   const healthTimer=setInterval(()=>{if(!document.hidden)checkHealth();},15000);
   window.addEventListener('pagehide',()=>clearInterval(healthTimer),{once:true});
-  window.__raidenDebug={snapshot:()=>({state,epoch,activeTurn,queueLength:audioQueue.length,isPlaying:Boolean(source),playbackCount,speechStartedAt,networkDone,recording:Boolean(recording)})};
+  window.__raidenDebug={snapshot:()=>({state,epoch,activeTurn,queueLength:audioQueue.length,isPlaying:Boolean(source),playbackCount,speechStartedAt,networkDone,recording:Boolean(recording),voice:settings.voice,persona:settings.persona})};
 }

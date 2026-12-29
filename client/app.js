@@ -1,5 +1,5 @@
-import { NaturalMotion, MOTION_BONES } from './natural-motion.js?v=35';
-import { initConversation, loadSettings } from './conversation.js?v=35';
+import { NaturalMotion, MOTION_BONES } from './natural-motion.js?v=36';
+import { initConversation, loadSettings } from './conversation.js?v=36';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
@@ -498,11 +498,15 @@ function animate(now = performance.now()) {
     if (blinkTimer > nextBlinkTime) {
       const progress = (blinkTimer - nextBlinkTime) / 0.16;
       setExpression('blink', progress < 1 ? Math.sin(progress * Math.PI) : 0);
-      if (progress >= 1) { blinkTimer = 0; nextBlinkTime = 2.5 + Math.random() * 4; }
+      if (progress >= 1) { blinkTimer = 0; nextBlinkTime = Math.random() < 0.22 ? 0.32 : (2.1 + Math.random() * 3.4); }
     }
-    const desired = { happy: isSpeaking && ['warm','playful'].includes(currentStyle) ? 0.09 : 0, relaxed: isSpeaking && currentStyle === 'gentle' ? 0.08 : 0, sad: isSpeaking && currentStyle === 'serious' ? 0.035 : 0 };
+    const desired = {
+      happy: isSpeaking && ['warm', 'playful'].includes(currentStyle) ? 0.26 : isSpeaking && currentStyle === 'gentle' ? 0.10 : 0,
+      relaxed: isSpeaking && currentStyle === 'gentle' ? 0.28 : isSpeaking && ['warm', 'curious', 'playful'].includes(currentStyle) ? 0.14 : conversationState === 'listening' ? 0.10 : 0,
+      sad: isSpeaking && currentStyle === 'serious' ? 0.09 : 0,
+    };
     for (const name of Object.keys(faceWeights)) {
-      faceWeights[name] += (desired[name] - faceWeights[name]) * Math.min(1, delta * 3);
+      faceWeights[name] += (desired[name] - faceWeights[name]) * Math.min(1, delta * 4);
       if (currentVrm.expressionManager?.getExpression(name)) setExpression(name, faceWeights[name]);
     }
     updateLipSync(delta);

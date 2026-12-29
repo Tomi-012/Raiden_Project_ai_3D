@@ -36,22 +36,29 @@ export class NaturalMotion {
     this.time = 0;
     this.state = 'idle';
     this.style = 'neutral';
-    this.nextPosture = 2.8;
-    this.nextGlance = 3.5;
-    this.nextResponse = 4;
-    this.weightTarget = 0.15;
-    this.turnTarget = 0;
+    this.nextPosture = 1.6;
+    this.nextGlance = 2.0;
+    this.nextResponse = 3.2;
+    this.nextIdleAction = 1.4;
+    this.idleActionIndex = 0;
+    this.weightTarget = 0.35;
+    this.turnTarget = 0.025;
     this.glanceX = 0;
     this.glanceY = 0;
     this.glanceUntil = 0;
     this.gesture = null;
+    this.idleAction = null;
     this.lastHand = 'left';
     this.gestureCount = 0;
     this.lastGestureEnd = -10;
     this.demoUntil = 0;
     this.demoStart = 0;
     this.activeWeight = 1;
-    this.channels = Object.fromEntries(['weight', 'turn', 'lean', 'energy', 'gazeX', 'gazeY', 'speaking'].map(k => [k, new Spring()]));
+    this.channels = Object.fromEntries([
+      'weight', 'turn', 'lean', 'energy', 'gazeX', 'gazeY', 'speaking',
+      'thinkPose', 'listenPose', 'idleArmL', 'idleArmR', 'idleHeadTilt',
+      'bendL', 'bendR', 'liftL', 'liftR',
+    ].map(k => [k, new Spring()]));
     this.euler = new THREE.Euler(0, 0, 0, 'XYZ');
     this.offset = new THREE.Quaternion();
     this.rootQ = new THREE.Quaternion();
@@ -97,30 +104,37 @@ export class NaturalMotion {
   setIntensity(value) { this.intensity = clamp(Number(value) || 1, 0.35, 1.35); }
   preview() {
     this.demoStart = this.time; this.demoUntil = this.time + 13;
-    this.nextResponse = this.time + 1.2; this.nextGlance = this.time + 2.2;
+    this.nextResponse = this.time + 1.0; this.nextGlance = this.time + 1.8;
   }
   cancelPreview() {
     if (this.demoUntil <= this.time) return;
     this.demoUntil = 0;
-    if (this.gesture) this.gesture.duration = Math.min(this.gesture.duration, this.time - this.gesture.start + 1.05);
+    if (this.gesture) this.gesture.duration = Math.min(this.gesture.duration, this.time - this.gesture.start + 1.0);
   }
   setState(state) {
-    if (state !== this.state && state !== 'idle') this.demoUntil = 0;
+    if (state !== this.state && state !== 'idle') {
+      this.demoUntil = 0;
+      this.idleAction = null;
+    }
     if (state !== this.state && (state === 'idle' || state === 'listening') && this.gesture) {
-      this.gesture.duration = Math.min(this.gesture.duration, this.time - this.gesture.start + 1.05);
+      this.gesture.duration = Math.min(this.gesture.duration, this.time - this.gesture.start + 1.0);
     }
     if (state === 'listening' && this.state !== state) this.nextResponse = this.time + 1.6;
+    if (state === 'idle' && this.state !== state) this.nextIdleAction = this.time + 1.8;
     this.state = state;
   }
   phrase(style = 'neutral', gesture = null) {
     this.demoUntil = 0;
+    this.idleAction = null;
     this.style = style;
-    if (this.time - this.lastGestureEnd < 0.7 || this.gesture) return;
+    if (this.time - this.lastGestureEnd < 0.45 || this.gesture) return;
     const kind = style === 'gentle' ? 'reassure' : style === 'curious' ? 'question' :
-      style === 'serious' ? 'explain' : style === 'playful' ? 'open' : gesture === 'tilt' ? 'question' : 'offer';
-    this.startGesture(kind, 2.8 + this.random() * 0.9);
+      style === 'serious' ? 'explain' : style === 'playful' ? 'open' :
+      style === 'warm' ? (this.gestureCount % 2 === 0 ? 'offer' : 'open') :
+      gesture === 'tilt' ? 'question' : 'offer';
+    this.startGesture(kind, 2.5 + this.random() * 0.85);
   }
-  startGesture(kind, duration = 3) {
+  startGesture(kind, duration = 2.8) {
     this.lastHand = this.lastHand === 'left' ? 'right' : 'left';
     this.gesture = { kind, hand: this.lastHand, start: this.time, duration };
     this.gestureCount++;
@@ -164,82 +178,185 @@ export class NaturalMotion {
       const age = this.time - this.demoStart;
       state = age < 3 ? 'listening' : age < 5 ? 'thinking' : age < 11 ? 'speaking' : 'idle';
       speaking = state === 'speaking'; style = 'warm';
-      energy = speaking ? 0.35 + 0.15 * Math.sin(this.time * 4.7) : 0;
+      energy = speaking ? 0.42 + 0.20 * Math.sin(this.time * 4.7) : 0;
     }
     this.style = style;
+
+    // Continuous lively posture shifts (every 3.5-7.5s instead of frozen 7-15s)
     if (this.time > this.nextPosture) {
-      this.weightTarget = (this.random() - 0.5) * 1.6;
-      this.turnTarget = (this.random() - 0.5) * 0.055;
-      this.nextPosture = this.time + 7 + this.random() * 8;
+      const dir = this.weightTarget >= 0 ? -1 : 1;
+      this.weightTarget = dir * (0.45 + this.random() * 0.75);
+      this.turnTarget = (this.random() - 0.5) * 0.095;
+      this.nextPosture = this.time + 3.5 + this.random() * 4.0;
     }
+
+    // Lively natural eye & head glances
     if (this.time > this.nextGlance) {
-      this.glanceX = (this.random() - 0.5) * (state === 'thinking' ? 0.38 : 0.22);
-      this.glanceY = state === 'thinking' ? -0.10 : (this.random() - 0.5) * 0.08;
-      this.glanceUntil = this.time + 0.9 + this.random() * 1.1;
-      this.nextGlance = this.glanceUntil + 3.8 + this.random() * 4;
+      const thinking = state === 'thinking' || state === 'synthesizing';
+      this.glanceX = thinking ? (this.random() > 0.5 ? 0.24 : -0.24) : (this.random() - 0.5) * 0.30;
+      this.glanceY = thinking ? -0.10 : (this.random() - 0.5) * 0.11;
+      this.glanceUntil = this.time + 1.0 + this.random() * 1.1;
+      this.nextGlance = this.glanceUntil + 2.2 + this.random() * 2.8;
     }
+
+    // Active idle micro-poise so Raiden never stands like a statue while idle
+    const isIdle = state === 'idle' && !speaking;
+    if (!reducedMotion && isIdle && !this.gesture && !this.idleAction && this.time > this.nextIdleAction) {
+      const hand = this.lastHand === 'left' ? 'right' : 'left';
+      this.lastHand = hand;
+      const cycle = ['poise', 'curious_tilt', 'gentle_both'];
+      const kind = cycle[this.idleActionIndex++ % cycle.length];
+      this.idleAction = { kind, hand, start: this.time, duration: 2.6 + this.random() * 0.9 };
+      this.nextIdleAction = this.time + 3.4 + this.random() * 1.6;
+    }
+    let idleEnv = 0;
+    if (this.idleAction) {
+      const age = this.time - this.idleAction.start;
+      if (!isIdle || reducedMotion || age >= this.idleAction.duration) {
+        this.idleAction = null;
+      } else {
+        idleEnv = smooth(age / 0.7) * (1 - smooth((age - this.idleAction.duration + 0.9) / 0.9));
+      }
+    }
+
+    // Expressive listening nods and lively speaking gestures
     if (!reducedMotion && !this.gesture && this.time > this.nextResponse) {
-      if (state === 'listening') this.startGesture('acknowledge', 1.7);
-      else if (speaking && this.time - this.lastGestureEnd > 1.1) this.startGesture(style === 'gentle' ? 'reassure' : 'explain', 3.1);
-      this.nextResponse = this.time + (speaking ? 4.5 : 5) + this.random() * 2.5;
+      if (state === 'listening' || state === 'transcribing') {
+        this.startGesture('acknowledge', 1.6);
+        this.nextResponse = this.time + 2.8 + this.random() * 1.8;
+      } else if (speaking && this.time - this.lastGestureEnd > 0.65) {
+        const pool = style === 'gentle' ? ['reassure', 'open', 'offer']
+          : style === 'curious' ? ['question', 'offer', 'open']
+          : style === 'serious' ? ['explain', 'offer']
+          : ['offer', 'open', 'explain', 'reassure'];
+        const pick = pool[Math.floor(this.random() * pool.length)];
+        this.startGesture(pick, 2.5 + this.random() * 0.9);
+        this.nextResponse = this.time + 2.8 + this.random() * 1.4;
+      }
     }
+
     let envelope = 0, beat = 0;
     const g = this.gesture;
     if (g) {
       const age = this.time - g.start;
-      envelope = smooth(age / 0.55) * (1 - smooth((age - g.duration + 1.05) / 1.05));
+      envelope = smooth(age / 0.55) * (1 - smooth((age - g.duration + 0.95) / 0.95));
       beat = Math.sin(Math.PI * clamp(age / g.duration, 0, 1));
       if (age >= g.duration) { this.lastGestureEnd = this.time; this.gesture = null; }
     }
+
     const amount = this.intensity * (reducedMotion ? 0.12 : 1);
-    if (reducedMotion) envelope = 0;
+    if (reducedMotion) { envelope = 0; idleEnv = 0; }
+
+    const isThinking = !reducedMotion && (state === 'thinking' || state === 'synthesizing');
+    const isListening = !reducedMotion && (state === 'listening' || state === 'transcribing');
+
     const talking = this.channels.speaking.step(speaking ? 1 : 0, dt, 6);
     const volume = this.channels.energy.step(clamp(energy, 0, 1), dt, 9);
-    const shift = this.channels.weight.step(this.weightTarget, dt, 1.5);
-    const turn = this.channels.turn.step(this.turnTarget, dt, 1.4);
-    const lean = this.channels.lean.step(state === 'listening' ? 0.022 : state === 'thinking' || state === 'synthesizing' ? -0.012 : 0.004, dt, 3);
+    const shift = this.channels.weight.step(this.weightTarget, dt, 1.8);
+    const turn = this.channels.turn.step(this.turnTarget, dt, 1.8);
+    const leanTarget = isListening ? 0.042 : isThinking ? -0.022 : speaking ? 0.020 : 0.008;
+    const lean = this.channels.lean.step(leanTarget, dt, 3.2);
+    const thinkW = this.channels.thinkPose.step(isThinking ? 1 : 0, dt, 3.5);
+    const listenW = this.channels.listenPose.step(isListening ? 1 : 0, dt, 3.5);
+
+    const idleLTarget = (this.idleAction && (this.idleAction.kind === 'gentle_both' || (this.idleAction.kind === 'poise' && this.idleAction.hand === 'left'))) ? idleEnv : 0;
+    const idleRTarget = (this.idleAction && (this.idleAction.kind === 'gentle_both' || (this.idleAction.kind === 'poise' && this.idleAction.hand === 'right'))) ? idleEnv : 0;
+    const idleTiltTarget = (this.idleAction && this.idleAction.kind === 'curious_tilt') ? idleEnv * (this.idleAction.hand === 'left' ? -0.095 : 0.095) : 0;
+    const idleArmL = this.channels.idleArmL.step(idleLTarget, dt, 3.8);
+    const idleArmR = this.channels.idleArmR.step(idleRTarget, dt, 3.8);
+    const idleHeadTilt = this.channels.idleHeadTilt.step(idleTiltTarget, dt, 3.5);
+
     const glance = this.time < this.glanceUntil;
-    const gazeX = this.channels.gazeX.step(clamp(gaze.x || 0, -1, 1) * 0.13 + (glance ? this.glanceX : 0), dt, 4);
-    const gazeY = this.channels.gazeY.step(clamp(gaze.y || 0, -1, 1) * 0.055 + (glance ? this.glanceY : 0), dt, 4);
-    const breath = Math.sin(this.time * 1.38) * 0.72 + Math.sin(this.time * 0.83 + 1.3) * 0.28;
-    const settle = Math.sin(this.time * 0.48 + 0.6);
-    const gestureTwist = g && g.kind !== 'acknowledge' ? envelope * (g.hand === 'left' ? -1 : 1) * 0.025 : 0;
-    const nod = g?.kind === 'acknowledge' ? envelope * Math.sin(beat * Math.PI) * 0.07 : 0;
-    const speechBeat = talking * volume * Math.sin(this.time * 2.8) * 0.025;
-    const tilt = g?.kind === 'question' ? envelope * 0.075 : 0;
-    this.pose('hips', 0.005 * breath * amount, (turn + gestureTwist) * amount, -shift * 0.012 * amount);
-    this.translate('hips', (shift * 0.014 + settle * 0.002) * amount * this.scale,
-      this.legs.length === 2 ? -(0.005 + 0.0012 * breath) * amount * this.scale : 0, Math.sin(this.time * 0.36) * 0.002 * amount * this.scale);
-    this.pose('spine', (lean + breath * 0.008) * amount, -turn * 0.35 * amount, shift * 0.008 * amount);
-    this.pose('chest', (breath * 0.012 + speechBeat * 0.25) * amount, gestureTwist * 0.45 * amount, -shift * 0.004 * amount);
-    this.pose('upperChest', breath * 0.007 * amount, -gestureTwist * 0.15 * amount, 0);
-    this.pose('neck', (gazeY * 0.25 + nod * 0.25 + speechBeat * 0.25) * amount, gazeX * 0.23 * amount, tilt * 0.25 * amount);
-    this.pose('head', (gazeY * 0.65 + nod * 0.75 + speechBeat * 0.7) * amount, gazeX * 0.67 * amount, (tilt + Math.sin(this.time * 0.64) * 0.009) * amount);
-    for (const eye of ['leftEye', 'rightEye']) this.pose(eye, gazeY * 0.20 * amount, gazeX * 0.25 * amount, 0);
+    const gazeX = this.channels.gazeX.step(clamp(gaze.x || 0, -1, 1) * 0.16 + (glance ? this.glanceX : 0), dt, 4.2);
+    const gazeY = this.channels.gazeY.step(clamp(gaze.y || 0, -1, 1) * 0.075 + (glance ? this.glanceY : 0), dt, 4.2);
+
+    const breath = Math.sin(this.time * 1.48) * 0.72 + Math.sin(this.time * 0.86 + 1.2) * 0.28;
+    const sway = Math.sin(this.time * 0.62 + 0.4);
+    const gentleWave = Math.sin(this.time * 0.92);
+    const gestureTwist = g && g.kind !== 'acknowledge' ? envelope * (g.hand === 'left' ? -1 : 1) * 0.048 : 0;
+    const nod = g?.kind === 'acknowledge' ? envelope * Math.sin(beat * Math.PI) * 0.10 : 0;
+    const speechBeat = talking * (0.28 + volume * 0.85) * Math.sin(this.time * 3.4) * 0.042;
+    const speechTilt = talking * (0.25 + volume * 0.75) * Math.sin(this.time * 1.9 + 0.8) * 0.038;
+    const tilt = (g?.kind === 'question' ? envelope * 0.105 : 0) + thinkW * 0.088 - listenW * 0.048 + idleHeadTilt + speechTilt;
+
+    // Visible, graceful torso breathing and weight sway with feet planted via IK
+    this.pose('hips', (0.012 * breath + sway * 0.008) * amount, (turn + gestureTwist + sway * 0.022) * amount, -(shift * 0.024 + sway * 0.008) * amount);
+    this.translate(
+      'hips',
+      (shift * 0.024 + sway * 0.006) * amount * this.scale,
+      this.legs.length === 2 ? -(0.009 + 0.0028 * breath) * amount * this.scale : 0,
+      (Math.sin(this.time * 0.44) * 0.005 + lean * 0.04) * amount * this.scale,
+    );
+    this.pose('spine', (lean + breath * 0.018 + speechBeat * 0.22) * amount, -(turn * 0.35 + sway * 0.014) * amount, (shift * 0.016 + sway * 0.006) * amount);
+    this.pose('chest', (breath * 0.026 + speechBeat * 0.35) * amount, (gestureTwist * 0.55 + thinkW * 0.032) * amount, -(shift * 0.010) * amount);
+    this.pose('upperChest', (breath * 0.016 + speechBeat * 0.20) * amount, -gestureTwist * 0.18 * amount, 0);
+    this.pose('neck', (gazeY * 0.28 + nod * 0.30 + speechBeat * 0.32 - thinkW * 0.03) * amount, gazeX * 0.26 * amount, tilt * 0.30 * amount);
+    this.pose('head', (gazeY * 0.72 + nod * 0.75 + speechBeat * 0.80 - thinkW * 0.045 + Math.sin(this.time * 0.74) * 0.016) * amount,
+      (gazeX * 0.72 + Math.sin(this.time * 0.51 + 0.9) * 0.026) * amount,
+      (tilt * 0.78 + Math.sin(this.time * 0.68) * 0.018) * amount);
+    for (const eye of ['leftEye', 'rightEye']) this.pose(eye, gazeY * 0.24 * amount, gazeX * 0.28 * amount, 0);
+
     for (const side of SIDES) {
       const sign = side === 'left' ? this.leftDown : this.rightDown;
-      const active = g && g.kind !== 'acknowledge' && (g.hand === side || g.kind === 'open');
-      const handGesture = active ? envelope * (g.kind === 'open' ? 0.8 : 1) : 0;
-      const lift = handGesture * (g?.kind === 'reassure' ? 0.23 : g?.kind === 'question' ? 0.28 : 0.34);
-      const bend = handGesture * (g?.kind === 'reassure' ? 1.02 : 0.90);
-      const loose = Math.sin(this.time * 0.71 + (side === 'left' ? 0.2 : 1.8));
-      this.pose(side + 'Shoulder', (breath * 0.008 - handGesture * 0.035) * amount,
-        sign * handGesture * 0.025 * amount, -sign * (breath * 0.006 + handGesture * 0.025) * amount);
-      this.pose(side + 'UpperArm', (0.025 * loose - handGesture * 0.13) * amount,
-        sign * (0.018 * breath + handGesture * 0.10) * amount, -sign * (lift + loose * 0.012) * amount);
-      this.pose(side + 'LowerArm', 0, sign * (bend + (0.025 + loose * 0.012)) * amount, -sign * handGesture * 0.025 * amount);
-      this.pose(side + 'Hand', -sign * handGesture * 0.14 * amount, sign * handGesture * 0.12 * amount,
-        sign * (0.035 + loose * 0.008 - handGesture * 0.06) * amount);
+      const isRight = side === 'right';
+      const active = g && g.kind !== 'acknowledge' && (g.hand === side || g.kind === 'open' || (g.kind === 'reassure' && isRight));
+      const handGesture = active ? envelope * (g.kind === 'open' ? 0.85 : 1) : 0;
+      const idlePoise = isRight ? idleArmR : idleArmL;
+      const thinkArm = isRight ? thinkW : thinkW * 0.16;
+      const speechPulse = talking * volume * Math.sin(this.time * 4.1 + (isRight ? 0 : 1.7)) * 0.048;
+
+      const loose = Math.sin(this.time * 0.82 + (side === 'left' ? 0.2 : 2.1));
+      const baseElbow = 0.075 + 0.028 * loose + 0.015 * gentleWave;
+      const liftTarget = handGesture * (g?.kind === 'reassure' ? 0.28 : g?.kind === 'question' ? 0.32 : 0.36)
+        + thinkArm * 0.22
+        + idlePoise * 0.18
+        + listenW * 0.05
+        + 0.028 + loose * 0.022;
+      const bendTarget = handGesture * (g?.kind === 'reassure' ? 0.98 : 0.90)
+        + thinkArm * 0.72
+        + idlePoise * 0.56
+        + listenW * 0.12
+        + talking * 0.10
+        + baseElbow;
+      const lift = this.channels[isRight ? 'liftR' : 'liftL'].step(liftTarget, dt, 5.2);
+      const bend = this.channels[isRight ? 'bendR' : 'bendL'].step(bendTarget, dt, 5.2);
+
+      this.pose(
+        side + 'Shoulder',
+        (breath * 0.018 - handGesture * 0.045 - thinkArm * 0.028) * amount,
+        sign * (handGesture * 0.034 + idlePoise * 0.020) * amount,
+        -sign * (breath * 0.016 + handGesture * 0.034 + idlePoise * 0.018) * amount,
+      );
+      this.pose(
+        side + 'UpperArm',
+        (0.044 * loose - handGesture * 0.16 - thinkArm * 0.14 - idlePoise * 0.08 + speechPulse * 0.4) * amount,
+        sign * (0.034 * breath + handGesture * 0.13 + thinkArm * 0.09 + idlePoise * 0.06) * amount,
+        -sign * (lift + speechPulse * 0.3) * amount,
+      );
+      this.pose(
+        side + 'LowerArm',
+        0,
+        sign * (bend + Math.max(0, speechPulse * 0.7)) * amount,
+        -sign * (handGesture * 0.035 + thinkArm * 0.028) * amount,
+      );
+      this.pose(
+        side + 'Hand',
+        -sign * (handGesture * 0.16 + thinkArm * 0.11 + idlePoise * 0.09 + speechPulse * 0.8) * amount,
+        sign * (handGesture * 0.15 + idlePoise * 0.08) * amount,
+        sign * (0.052 + loose * 0.022 - handGesture * 0.07 - idlePoise * 0.03) * amount,
+      );
+      const openFactor = clamp(handGesture * 0.72 + idlePoise * 0.45 + thinkArm * 0.35, 0, 0.85);
       for (let i = 0; i < FINGERS.length; i++) {
-        const curl = (0.17 + i * 0.025) * (1 - handGesture * 0.65) * amount;
+        const curl = (0.20 + i * 0.03 + 0.025 * loose) * (1 - openFactor) * amount;
         this.pose(side + FINGERS[i] + 'Proximal', 0, 0, sign * curl);
         this.pose(side + FINGERS[i] + 'Intermediate', 0, 0, sign * curl * 0.75);
         this.pose(side + FINGERS[i] + 'Distal', 0, 0, sign * curl * 0.45);
       }
-      this.pose(side + 'ThumbMetacarpal', 0.08 * amount, -sign * 0.12 * amount, sign * 0.06 * amount);
-      this.pose(side + 'ThumbProximal', 0, 0, sign * 0.10 * amount);
-      this.pose(side + 'ThumbDistal', 0, 0, sign * 0.08 * amount);
+      this.pose(side + 'ThumbMetacarpal', 0.10 * amount, -sign * 0.14 * amount, sign * 0.08 * amount);
+      this.pose(side + 'ThumbProximal', 0, 0, sign * 0.12 * amount);
+      this.pose(side + 'ThumbDistal', 0, 0, sign * 0.09 * amount);
     }
+
     let footError = 0;
     if (this.activeWeight > 0.001) {
       this.root.updateWorldMatrix(true, true);

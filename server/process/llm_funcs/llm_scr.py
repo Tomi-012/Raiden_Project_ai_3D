@@ -58,6 +58,10 @@ def _system_message(persona='shogun', plan=None):
         content = content.replace('Kamu adalah Raiden Ei (Raiden Shogun)', 'Kamu adalah Raiden Makoto')
         content = content.replace('khas Shogun', 'khas Makoto')
         content += '\nPersona aktif: Raiden Makoto, bukan Ei atau boneka Shogun. Lembut, hangat, bijaksana, menghargai momen kecil. Jangan menyebut dirimu Ei.'
+    elif persona == 'ei':
+        content = content.replace('Kamu adalah Raiden Ei (Raiden Shogun)', 'Kamu adalah Raiden Ei')
+        content = content.replace('khas Shogun', 'khas Ei')
+        content += '\nPersona aktif: Raiden Ei (bukan boneka Shogun yang kaku dan bukan Makoto). Tenang, tulus, hangat, jujur pada perasaan, menyukai suasana damai dan kudapan manis.'
     # Keep static persona, format rules, and topic policy at the prefix for provider KV-cache hits.
     content += (
         '\nBalas langsung menanggapi hal terakhir yang dibicarakan user, dengan kesinambungan konteks. '

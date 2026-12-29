@@ -88,6 +88,16 @@ class VoiceTests(unittest.TestCase):
         self.assertLessEqual(info.duration, 10)
         self.assertIn('row=6512', makoto['source'])
 
+    def test_ei_has_independent_verified_reference(self):
+        shogun, makoto, ei = voice_profile('shogun'), voice_profile('makoto'), voice_profile('ei')
+        self.assertNotEqual(ei['ref_audio_path'], shogun['ref_audio_path'])
+        self.assertNotEqual(ei['ref_audio_path'], makoto['ref_audio_path'])
+        info = sf.info(storage.root_path(ei['ref_audio_path']))
+        self.assertGreaterEqual(info.duration, 3)
+        self.assertLessEqual(info.duration, 10)
+        self.assertIn('#Ei', ei['source'])
+        self.assertIn('Raiden Ei', llm._system_message('ei')['content'])
+
     def test_invalid_style_has_safe_default(self):
         result = llm.parse_reply('STYLE: hacked\nJP: こんにちは。\nID: halo')
         self.assertEqual(result['style'], 'neutral')
@@ -158,6 +168,9 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('base64', text)
         speech = [json.loads(b.split('data: ', 1)[1]) for b in text.split('\n\n') if b.startswith('event: speech')]
         for item in speech:
+            self.assertIsInstance(item.get('jp_start'), int)
+            self.assertIsInstance(item.get('jp_end'), int)
+            self.assertGreater(item['jp_end'], item['jp_start'])
             audio = await self.client.get(item['audio_url'])
             self.assertEqual(audio.status_code, 200)
             self.assertEqual(audio.content[:4], b'RIFF')

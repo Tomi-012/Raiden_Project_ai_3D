@@ -92,7 +92,7 @@ async def speech_worker():
     global _engine_busy
     while True:
         job = await SPEECH_QUEUE.get()
-        turn, text, voice, style, speed, future = job
+        turn, text, voice, style, speed, future, jp_start, jp_end = job
         try:
             if turn.cancelled:
                 continue
@@ -137,6 +137,7 @@ async def speech_worker():
             if 'audio_ready_ms' not in turn.timing:
                 turn.timing['audio_ready_ms'] = round((time.monotonic() - turn.created) * 1000)
             turn.emit('speech', {'audio_url': '/api/audio/' + audio_id, 'spoken_ja': text,
+                                'jp_start': jp_start, 'jp_end': jp_end,
                                 'visemes': kana_vowel_sequence(text), 'style': style,
                                 'gesture': STYLES[style]['gesture'], 'sequence': turn.sequence,
                                 'duration': info.duration, 'tts_ms': round((time.monotonic() - started) * 1000)})
@@ -223,8 +224,8 @@ async def body_limit(request, call_next):
 class ChatInput(BaseModel):
     text: StrictStr = Field(min_length=1, max_length=2000)
     client_id: StrictStr = Field(default='local', pattern=r'^[a-zA-Z0-9_-]{1,64}$')
-    voice: StrictStr = Field(default='shogun', max_length=32)
-    persona: Literal['shogun', 'makoto'] = 'shogun'
+    voice: StrictStr = Field(default='ei', max_length=32)
+    persona: Literal['shogun', 'ei', 'makoto'] = 'ei'
     speed: float = Field(default=1.0, ge=0.85, le=1.2)
     muted: bool = False
 
@@ -248,23 +249,32 @@ async def produce_turn(turn, body):
     spoken_count = 0
     final: dict[str, Any] | None = None
 
-    async def queue_speech(text, style):
+    async def queue_speech(text, style, base_offset=0):
         if body.muted or not text.strip():
             return
-        phrases = re.findall(r'[^。！？!?]+[。！？!?]?[」』]?', text)
-        for phrase in phrases:
-            phrase = phrase.strip()
+        cursor = 0
+        for match in re.finditer(r'[^。！？!?]+[。！？!?]?[」』]?', text):
+            raw_phrase = match.group(0)
+            lead = len(raw_phrase) - len(raw_phrase.lstrip())
+            phrase_start = base_offset + match.start() + lead
+            phrase = raw_phrase.strip()
+            offset_in_phrase = 0
             while phrase:
                 cut = len(phrase)
                 if cut > 90:
                     comma = phrase.rfind('、', 15, 90)
                     cut = comma + 1 if comma >= 15 else 90
                 part, phrase = phrase[:cut], phrase[cut:]
+                part_start = phrase_start + offset_in_phrase
+                offset_in_phrase += cut
+                part_end = phrase_start + offset_in_phrase
                 if not part.strip('「」『』 '):
                     continue
                 future = asyncio.get_running_loop().create_future()
-                await SPEECH_QUEUE.put((turn, part.strip(), body.voice, style, body.speed, future))
+                await SPEECH_QUEUE.put((turn, part.strip(), body.voice, style, body.speed, future, part_start, part_end))
                 futures.append(future)
+            cursor = match.end()
+        _ = cursor
 
     try:
         turn.emit('start', {'state': 'thinking'})
@@ -286,23 +296,23 @@ async def produce_turn(turn, body):
             remainder = jp[spoken_count:]
             while True:
                 match = re.search(r'[。！？!?](?:[」』])?', remainder)
-                if match and match.end() >= 5:
+                if match and match.end() >= 4:
                     phrase = remainder[:match.end()]
-                    await queue_speech(phrase, parsed['style'])
+                    await queue_speech(phrase, parsed['style'], spoken_count)
                     spoken_count += match.end()
                     remainder = jp[spoken_count:]
                     continue
-                if spoken_count == 0 and len(remainder) >= 24:
-                    comma = remainder.find('、', 14, 40)
+                if spoken_count == 0 and len(remainder) >= 16:
+                    comma = remainder.find('、', 10, 36)
                     if comma != -1:
                         phrase = remainder[:comma + 1]
-                        await queue_speech(phrase, parsed['style'])
+                        await queue_speech(phrase, parsed['style'], spoken_count)
                         spoken_count += comma + 1
                         remainder = jp[spoken_count:]
                         continue
                 break
         if final:
-            await queue_speech(final['spoken_ja'][spoken_count:], final['style'])
+            await queue_speech(final['spoken_ja'][spoken_count:], final['style'], spoken_count)
         if futures:
             turn.emit('state', {'state': 'synthesizing'})
             await asyncio.gather(*futures)
@@ -472,7 +482,7 @@ async def health():
 
 @app.get('/api/voices')
 async def voices():
-    return {'voices': public_profiles(), 'default': 'shogun'}
+    return {'voices': public_profiles(), 'default': 'ei'}
 
 
 @app.get('/api/history')

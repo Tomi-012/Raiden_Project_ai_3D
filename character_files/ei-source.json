@@ -1,0 +1,30 @@
+{
+  "character": "Raiden Ei",
+  "language": "Japanese",
+  "source": "https://genshin-impact.fandom.com/wiki/Raiden_Shogun/Voice-Overs/Japanese#Ei",
+  "verification": "Official Genshin Impact Japanese voice-over lines explicitly from the Raiden Ei section (separate from Shogun puppet and Raiden Makoto). Converted to 32kHz mono PCM WAV and verified with Whisper ASR.",
+  "clips": [
+    {
+      "role": "main",
+      "file": "raiden_ei_jp_ref.wav",
+      "original_file": "VO_JA_Raiden_Ei_Receiving_a_Gift_-_01.ogg",
+      "source_url": "https://static.wikia.nocookie.net/gensin-impact/images/1/1e/VO_JA_Raiden_Ei_Receiving_a_Gift_-_01.ogg",
+      "duration": 6.927,
+      "rms": 0.1322,
+      "transcript": "美味しいですね。心も穏やかになっていくのを感じます、ありがとうございます。",
+      "sha256": "9184840c088f02cf7e2d1b682eba9a0b41c268b375789cdb67680082242f40c6",
+      "whisper_asr": "おいしいですね 心もおだやかになっていくのを感じます ありがとうございます"
+    },
+    {
+      "role": "warm",
+      "file": "raiden_ei_jp_warm.wav",
+      "original_file": "VO_JA_Raiden_Ei_Receiving_a_Gift_-_02.ogg",
+      "source_url": "https://static.wikia.nocookie.net/gensin-impact/images/7/72/VO_JA_Raiden_Ei_Receiving_a_Gift_-_02.ogg",
+      "duration": 4.575,
+      "rms": 0.141,
+      "transcript": "見栄えは悪くないようですね。どうやって作ったのでしょう？",
+      "sha256": "14de130b17068e6d88860e9e9119364da3ad2dda839e1f40349f5345fe7b1386",
+      "whisper_asr": "見場合は悪くないようですね。どうやって作ったのでしょう?"
+    }
+  ]
+}

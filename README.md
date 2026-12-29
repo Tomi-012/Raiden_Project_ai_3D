@@ -1,6 +1,6 @@
 # Raiden · Percakapan 3D
 
-Companion lokal dengan avatar VRM, percakapan Jepang, subtitle Indonesia, input mikrofon, serta pilihan suara **Raiden Shogun** dan **Raiden Makoto**.
+Companion lokal dengan avatar VRM, percakapan Jepang, subtitle Indonesia tersinkronisasi suara, input mikrofon, serta pilihan suara **Raiden Ei**, **Raiden Makoto**, dan **Raiden Shogun**.
 
 ## Menjalankan
 
@@ -16,7 +16,7 @@ Sesudah pembaruan, muat ulang halaman. Jika browser masih menyimpan tampilan lam
 - Klik mikrofon untuk mulai. Rekaman berhenti setelah jeda sekitar 1,2 detik sesudah ucapan, atau klik mikrofon lagi. Batas rekaman 30 detik.
 - Klik **Hentikan**, kirim pesan berikutnya, atau nyalakan mikrofon untuk menyela pemutaran. Respons lama tidak boleh mengambil alih giliran baru.
 - Bila transkrip salah, klik **Ubah ucapan**, perbaiki teksnya, lalu kirim.
-- Buka **Pengaturan → Suara Jepang** untuk memilih Shogun/Makoto. **Kepribadian** diatur terpisah dari suara.
+- Ganti suara langsung lewat pemilih cepat di pojok kanan atas (**Raiden Ei** / **Raiden Makoto** / **Raiden Shogun**) atau lewat **Pengaturan → Suara Jepang**. **Kepribadian** diatur terpisah dari suara.
 - Kamera default menampilkan **Seluruh tubuh**. Pilih **Dekat / percakapan** untuk framing lebih dekat. Scroll untuk zoom, drag untuk orbit.
 - Model VRM, animasi manual/otomatis, kualitas render, reduced motion, dan tempo suara tersedia di Pengaturan.
 - **Gerakan alami** menghubungkan napas, tumpuan kaki, pinggul, bahu, kepala, tangan, dan jari. Respons mendengarkan berbeda dari gestur berbicara; penekanan mengikuti energi audio dan gaya balasan. Animasi otomatis menunggu percakapan selesai.

@@ -153,6 +153,29 @@ test('low frame rate keeps the same posture and timing',()=>{
   }
 });
 
+test('idle and thinking stay visibly alive rather than frozen like a statue',()=>{
+  const model=rig(),motion=new NaturalMotion(model,{seed:11});
+  const baseHead=model.bones.head.quaternion.clone();
+  const baseArm=model.bones.rightLowerArm.quaternion.clone();
+  const baseHip=model.bones.hips.position.clone();
+  let idleHeadMove=0,idleArmMove=0,idleHipMove=0,thinkArmMove=0;
+  for(let i=0;i<600;i++){
+    motion.restoreBase();motion.step(1/60,{state:'idle'});
+    idleHeadMove=Math.max(idleHeadMove,model.bones.head.quaternion.angleTo(baseHead));
+    idleArmMove=Math.max(idleArmMove,model.bones.rightLowerArm.quaternion.angleTo(baseArm));
+    idleHipMove=Math.max(idleHipMove,model.bones.hips.position.distanceTo(baseHip));
+  }
+  motion.setState('thinking');
+  for(let i=0;i<120;i++){
+    motion.restoreBase();motion.step(1/60,{state:'thinking'});
+    thinkArmMove=Math.max(thinkArmMove,model.bones.rightLowerArm.quaternion.angleTo(baseArm));
+  }
+  assert(idleHeadMove>.05,`idle head barely moved (${idleHeadMove})`);
+  assert(idleArmMove>.18,`idle arm barely moved (${idleArmMove})`);
+  assert(idleHipMove>.012,`idle hip sway too subtle (${idleHipMove})`);
+  assert(thinkArmMove>.45,`thinking pose not visibly expressive (${thinkArmMove})`);
+});
+
 let failed=0;const start=performance.now();
 for(const [name,run] of tests){try{run();console.log('PASS '+name);}catch(error){failed++;console.error('FAIL '+name+'\n'+error.stack);}}
 console.log(JSON.stringify({tests:tests.length,failed,elapsedMs:Math.round(performance.now()-start)}));
